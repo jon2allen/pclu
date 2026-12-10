@@ -252,6 +252,23 @@ test_moves = proc ()
     tcheck$ok("move_lr copy", ok)
     tcheck$eq_int("move_lr word", _wordvec$fetch(b, 1), _wordvec$fetch(a, 1))
 
+    % a huge length must clamp (no signed overflow in the bounds arithmetic)
+    for i: int in int$from_to(1, 16) do _wordvec$bstore(b, i, 0) end
+    _wordvec$move_lr(a, 3, b, 1, 9223372036854775807)
+    ok := true
+    for i: int in int$from_to(1, 14) do
+	if _wordvec$bfetch(b, i) ~= i + 2 then ok := false end
+	end
+    if _wordvec$bfetch(b, 15) ~= 0 cor _wordvec$bfetch(b, 16) ~= 0 then ok := false end
+    tcheck$ok("move_lr huge len clamps", ok)
+    for i: int in int$from_to(1, 16) do _wordvec$bstore(b, i, 0) end
+    _wordvec$move_rl(a, 3, b, 1, 9223372036854775807)
+    ok := true
+    for i: int in int$from_to(1, 14) do
+	if _wordvec$bfetch(b, i) ~= i + 2 then ok := false end
+    end
+    tcheck$ok("move_rl huge len clamps", ok)
+
     % overlapping, destination after source: move_rl is the safe direction
     for i: int in int$from_to(1, 16) do _wordvec$bstore(a, i, i) end
     _wordvec$move_rl(a, 1, a, 3, 8)

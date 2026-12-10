@@ -1,4 +1,4 @@
-# Makefile for ~CLU/code/sysasm (Linux version)
+# Makefile for ~CLU/code/sysasm (all platforms)
 
 # Compilation flags for subdirectories of this directory
 

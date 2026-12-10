@@ -1,4 +1,4 @@
-# Makefile for ~CLU/code/sysclu (Linux version)
+# Makefile for ~CLU/code/sysclu (all platforms)
 
 # Compilation flags for subdirectories of this directory
 

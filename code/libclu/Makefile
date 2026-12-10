@@ -1,4 +1,4 @@
-# Makefile for ~CLU/code/libclu (Linux version)
+# Makefile for ~CLU/code/libclu (all platforms)
 
 # Compilation flags for subdirectories of this directory
 

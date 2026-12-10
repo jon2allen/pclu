@@ -326,8 +326,8 @@ errcode _wordvecOPmove_lr(CLUREF wv1, CLUREF s1, CLUREF wv2, CLUREF s2, CLUREF l
     if (s1.num < 1 || s1.num > (long)wv1.str->size) signal(ERR_bounds);
     if (s2.num < 1 || s2.num > (long)wv2.str->size) signal(ERR_bounds);
     copycount = len.num;
-    if (copycount + s1.num > (long)wv1.str->size) copycount = (long)wv1.str->size - s1.num + 1;
-    if (copycount + s2.num > (long)wv2.str->size) copycount = (long)wv2.str->size - s2.num + 1;
+    if (copycount > (long)wv1.str->size - s1.num + 1) copycount = (long)wv1.str->size - s1.num + 1;
+    if (copycount > (long)wv2.str->size - s2.num + 1) copycount = (long)wv2.str->size - s2.num + 1;
     for (i = 0; i < copycount; i++) {
         wv2.str->data[s2.num - 1 + i] = wv1.str->data[s1.num - 1 + i];
     }
@@ -341,8 +341,8 @@ errcode _wordvecOPmove_v(CLUREF qc1, CLUREF s1, CLUREF wv2, CLUREF s2, CLUREF le
     if (s1.num < 1 || s1.num > (long)qc1.vec->size) signal(ERR_bounds);
     if (s2.num < 1 || s2.num > (long)wv2.str->size) signal(ERR_bounds);
     copycount = len.num;
-    if (copycount + s1.num > (long)qc1.vec->size) copycount = (long)qc1.vec->size - s1.num + 1;
-    if (copycount + s2.num > (long)wv2.str->size) copycount = (long)wv2.str->size - s2.num + 1;
+    if (copycount > (long)qc1.vec->size - s1.num + 1) copycount = (long)qc1.vec->size - s1.num + 1;
+    if (copycount > (long)wv2.str->size - s2.num + 1) copycount = (long)wv2.str->size - s2.num + 1;
     for (i = 0; i < copycount; i++) {
         wv2.str->data[s2.num - 1 + i] = (char)qc1.vec->data[s1.num - 1 + i];
     }
@@ -358,8 +358,8 @@ errcode _wordvecOPmove_rl(CLUREF w1, CLUREF s1, CLUREF w2, CLUREF s2, CLUREF len
     if (s1.num < 1 || s1.num > (long)w1.str->size) signal(ERR_bounds);
     if (s2.num < 1 || s2.num > (long)w2.str->size) signal(ERR_bounds);
     copycount = len.num;
-    if (copycount + s1.num > (long)w1.str->size) copycount = (long)w1.str->size - s1.num + 1;
-    if (copycount + s2.num > (long)w2.str->size) copycount = (long)w2.str->size - s2.num + 1;
+    if (copycount > (long)w1.str->size - s1.num + 1) copycount = (long)w1.str->size - s1.num + 1;
+    if (copycount > (long)w2.str->size - s2.num + 1) copycount = (long)w2.str->size - s2.num + 1;
     for (i = copycount - 1; i >= 0; i--) {
         w2.str->data[s2.num - 1 + i] = w1.str->data[s1.num - 1 + i];
     }
@@ -416,8 +416,8 @@ errcode _wordvecOPmove_b2w(CLUREF b, CLUREF bpos, CLUREF w, CLUREF wpos, CLUREF 
     if (bpos.num < 1 || bpos.num > (long)b.str->size) signal(ERR_bounds);
     if (wpos.num < 1 || wpos.num > (long)w.str->size) signal(ERR_bounds);
     copycount = n.num;
-    if (bpos.num + n.num > (long)b.str->size) copycount = (long)b.str->size - bpos.num + 1;
-    if (wpos.num + copycount > (long)w.str->size) copycount = (long)w.str->size - wpos.num + 1;
+    if (n.num > (long)b.str->size - bpos.num + 1) copycount = (long)b.str->size - bpos.num + 1;
+    if (copycount > (long)w.str->size - wpos.num + 1) copycount = (long)w.str->size - wpos.num + 1;
     for (i = 0; i < copycount; i++) {
         w.str->data[wpos.num - 1 + i] = b.str->data[bpos.num - 1 + i];
     }
@@ -432,8 +432,8 @@ errcode _wordvecOPmove_w2b(CLUREF w, CLUREF wpos, CLUREF b, CLUREF bpos, CLUREF 
     if (bpos.num < 1 || bpos.num > (long)b.str->size) signal(ERR_bounds);
     if (wpos.num < 1 || wpos.num > (long)w.str->size) signal(ERR_bounds);
     copycount = n.num;
-    if (wpos.num + copycount > (long)w.str->size) copycount = (long)w.str->size - wpos.num + 1;
-    if (bpos.num + copycount > (long)b.str->size) copycount = (long)b.str->size - bpos.num + 1;
+    if (copycount > (long)w.str->size - wpos.num + 1) copycount = (long)w.str->size - wpos.num + 1;
+    if (copycount > (long)b.str->size - bpos.num + 1) copycount = (long)b.str->size - bpos.num + 1;
     for (i = 0; i < copycount; i++) {
         b.str->data[bpos.num - 1 + i] = w.str->data[wpos.num - 1 + i];
     }

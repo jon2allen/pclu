@@ -1,4 +1,4 @@
-# Makefile for ~CLU/code/cmpasm (Linux version)
+# Makefile for ~CLU/code/cmpasm (all platforms)
 
 #  Builds files for the compiler.
 

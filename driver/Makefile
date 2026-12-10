@@ -1,4 +1,4 @@
-# Makefile for ~CLU/driver (Linux version)
+# Makefile for ~CLU/driver (all platforms)
 
 # Builds the PCLU driver (an alternative to pclu/plink)
 

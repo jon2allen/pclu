@@ -1,4 +1,4 @@
-# Makefile for CLU indenter (Linux version)
+# Makefile for CLU indenter (all platforms)
 
 INCLUDEDIR = $(CLUHOME)/include
 LIBDIR	   = $(CLUHOME)/code

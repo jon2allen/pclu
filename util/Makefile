@@ -1,4 +1,4 @@
-# Makefile for ~CLU/util (Linux version)
+# Makefile for ~CLU/util (all platforms)
 
 # Builds liblst
 

@@ -1,6 +1,6 @@
 # Building PCLU (Linux, FreeBSD, macOS)
 
-This branch (`march11`) builds a **64-bit (LP64)** PCLU from one source tree on
+This branch (`64_bit_branch`) builds a **64-bit (LP64)** PCLU from one source tree on
 Linux, FreeBSD and macOS. Word size follows the C compiler's `long`, so a
 64-bit build is what you get on any current system. The 32-bit build lives on
 the `master` branch.

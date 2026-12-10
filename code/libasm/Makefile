@@ -1,4 +1,4 @@
-# Makefile for ~CLU/code/libasm (Linux version)
+# Makefile for ~CLU/code/libasm (all platforms)
 
 # Compilation flags for subdirectories of this directory
 
