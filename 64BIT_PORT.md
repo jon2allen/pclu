@@ -3,11 +3,11 @@
 This document tracks the progress of porting PCLU from it's legacy 32-bit (ILP32) origins to a modern 64-bit (LP64) architecture.
 
 ## 1. Current Progress Summary
-- **Target Architecture**: x86-64 (AMD64)
+- **Target Architecture**: LP64 (tested: aarch64 Linux, arm64 macOS; x86-64 not yet verified on this branch)
 - **Status**: Operational (Beta)
 - **Main Compiler**: `pclu` successfully built as native 64-bit and verified to emit 64-bit capable C code and binary library formats.
 - **Linker**: `plink` updated to link 64-bit objects natively.
-- **Runtime**: Native 64-bit linkage against `gc-7.2`.
+- **Runtime**: Native 64-bit linkage against Boehm GC 8.2.12 (`gc-7.2` has no arm64/aarch64 port). See `BUILDING.md`.
 
 ## 2. Infrastructure Changes
 ### Build System

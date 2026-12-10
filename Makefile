@@ -49,44 +49,58 @@ CP = /bin/cp
 
 FLUFF = *~ *.old *.bak .*~ .*.old .*.bak
 
-all: configure gc clu
+all: gc clu
 
+# There are no per-platform Makefiles any more: each directory has one
+# Makefile that works on Linux, FreeBSD and macOS.  "configure" is kept so
+# that old habits (and scripts) still work.
 configure:
-	echo Configuring links to platform-dependent Makefiles, command-line scripts
-	for i in ${CONFIGDIRS};				  		     \
-	   do (cd $$i; ${RM} Makefile; ${LN} Makefile.${PLATFORM} Makefile); \
-	   done
-	cd code/cmp; ${RM} ccopt.cmd ccdbg.cmd; ${LN} ccdbg.cmd.${PLATFORM} ccdbg.cmd; \
-                     ${LN} ccopt.cmd.${PLATFORM} ccopt.cmd
+	echo Nothing to configure: one Makefile per directory serves all platforms
 
-gc:
+# Object files and libraries are built inside the source tree, so a tree must
+# not be reused for a different OS.  The first build records the OS in
+# .built-for; a later build on another OS stops with instructions.
+STAMP = .built-for
+
+checkplatform:
+	@if [ -f ${STAMP} ] && [ "`cat ${STAMP}`" != "${PLATFORM}" ]; then \
+	    echo "This tree was built for `cat ${STAMP}`, but this is ${PLATFORM}." >&2; \
+	    echo "Run 'make clean-platform' first (or use a separate clone)." >&2; \
+	    exit 1; \
+	fi
+	@echo ${PLATFORM} > ${STAMP}
+
+# Remove everything that depends on the platform: objects, libraries, the
+# compiler binaries, the configured garbage collector and the stamp.
+clean-platform:
+	-for i in ${CLEANDIRS}; do (cd $$i && $(MAKE) veryclean) >/dev/null 2>&1; done
+	find code cludent lib debug driver util -name '*.o' -not -path 'code/gc*/*' -exec ${RM} {} +
+	${RM} code/libpclu_opt.a code/libpclu_debug.a code/libpclu_g.a code/libgc.a
+	${RM} ${EXEDIR}/pclu ${EXEDIR}/cludent
+	cd code/gc && ( [ -f config.status ] && $(MAKE) distclean || true )
+	${RM} ${STAMP}
+
+gc: checkplatform
 	echo Installing and testing the garbage collector
 	cd code/gc; \
 	if [ ! -f config.status ]; then \
 		./configure --enable-static --disable-shared --disable-parallel-mark CFLAGS="-fcommon -w"; \
-	fi; \
-	make; make gctest; ./gctest
+	fi && make && make gctest && ./gctest
 	./switch_gc.sh `basename \`readlink code/gc\` | sed s/^gc-//`
 
-clu: libpclu compiler clulibs cludent # PCLU debugger
+clu: checkplatform libpclu compiler clulibs cludent # PCLU debugger
 
 configure_G0:
 	for i in ${G0_DIRS}; \
-	   do (cd $$i; ${RM} Makefile.${PLATFORM}.G0; \
-		sed -e '/DEBUG/s/-G 4/-G 0/' Makefile.${PLATFORM} > Makefile.${PLATFORM}.G0; \
-		${MV} Makefile.${PLATFORM}.G0 Makefile.${PLATFORM}) \
+	   do (cd $$i; sed -e '/DEBUG/s/-G 4/-G 0/' Makefile > Makefile.G0; ${MV} Makefile.G0 Makefile) \
 	   done; \
-	cd cmp ; sed -e 's/-G 4/-G 0/' ccdbg.cmd.${PLATFORM} > ccdbg.cmd.${PLATFORM}.G0; \
-		${MV} ccdbg.cmd.${PLATFORM}.G0 ccdbg.cmd.${PLATFORM}
+	cd code/cmp ; sed -e 's/-G 4/-G 0/' ccdbg.cmd > ccdbg.cmd.G0; ${MV} ccdbg.cmd.G0 ccdbg.cmd
 
 configure_G4:
 	for i in ${G0_DIRS}; \
-	   do (cd $$i; ${RM} Makefile.${PLATFORM}.G4; \
-		sed -e '/DEBUG/s/-G 0/-G 4/' Makefile.${PLATFORM} > Makefile.${PLATFORM}.G4; \
-		${MV} Makefile.${PLATFORM}.G4 Makefile.${PLATFORM}) \
+	   do (cd $$i; sed -e '/DEBUG/s/-G 0/-G 4/' Makefile > Makefile.G4; ${MV} Makefile.G4 Makefile) \
 	   done; \
-	cd cmp ; sed -e 's/-G 0/-G 4/' ccdbg.cmd.${PLATFORM} > ccdbg.cmd.${PLATFORM}.G4; \
-		${MV} ccdbg.cmd.${PLATFORM}.G4 ccdbg.cmd.${PLATFORM}
+	cd code/cmp ; sed -e 's/-G 0/-G 4/' ccdbg.cmd > ccdbg.cmd.G4; ${MV} ccdbg.cmd.G4 ccdbg.cmd
 
 libpclu:
 	echo Creating library of optimized CLU system code for the C linker.

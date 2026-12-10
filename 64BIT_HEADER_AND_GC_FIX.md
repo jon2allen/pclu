@@ -69,6 +69,6 @@ recycled blocks gave nondeterministic garbage. `clu_alloc_atomic` now `memset`s.
   normal, GC-heavy (`GC_FREE_SPACE_DIVISOR=40`) and GC off (`GC_DONT_GC=1`).
   `TEST_VARIANTS` selects variants. All pass on aarch64 Linux.
 
-## Still open (see 64BIT_PORT.md)
-x86-64 verification and macOS support (no `Makefile.darwin`, `plink` uses GNU
-ld flags, `char **environ`).
+## Still open (see 64BIT_PORT.md, BUILDING.md)
+x86-64 verification (Linux and Intel macOS). macOS arm64 builds and passes the
+64-bit tests; see BUILDING.md.

@@ -21,6 +21,9 @@ FLUFF  = *~ *.old *.bak .*~ .*.old .*.bak
 
 optlib: optfiles libpclu_opt.a
 
+# The archive has no file dependencies; always rebuild it from the objects.
+.PHONY: libpclu_opt.a
+
 athenalib: debugfiles libpclu_athena.a
 
 debuglib: debugfiles libpclu_debug.a
@@ -28,7 +31,7 @@ debuglib: debugfiles libpclu_debug.a
 cdebuglib: cdebugfiles libpclu_g.a
 
 optfiles: 
-	for i in ${CLIBDIRS}; do (cd $$i; make opt); done
+	for i in ${CLIBDIRS}; do (cd $$i && $(MAKE) opt) || exit 1; done
 
 libpclu_opt.a:
 	${RM} libpclu_opt.a

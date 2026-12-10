@@ -1,5 +1,11 @@
 # Unified Cross-Platform Build Report
 
+> **Update (march11):** the per-platform `Makefile.<os>` files and the
+> configure-time symlinks described below have been replaced by one `Makefile`
+> per directory, and macOS (64-bit) is supported. See `BUILDING.md`. The
+> sections below describe the earlier Linux/FreeBSD scheme and its 32-bit
+> assumptions (`-m32`), which no longer apply to this branch.
+
 This report documents the architectural changes made to the PCLU build system to support both **Linux** and **FreeBSD** from a single, unified codebase/branch.
 
 ## 1. Automated Platform Detection

@@ -3,22 +3,19 @@
 
 			       November 30, 2016
 
-Fork note:  
+Fork note:
 
-Jon Allen - March 7, 2026
+This fork builds a 64-bit (LP64) PCLU on Linux, FreeBSD and macOS from one
+source tree.  START WITH BUILDING.md: "export CLUHOME=$PWD; make all".
 
-See BUILD_REPORT.md for newer instructions.
+The 32-bit version is on the master branch.  Other notes:
+   64BIT_PORT.md, 64BIT_HEADER_AND_GC_FIX.md  -- the 64-bit port
+   FREEBSD_FIXES.md, CROSS_PLATFORM_REPORT.md -- BSD and multi-platform notes
+   tests/64bit/                               -- 64-bit regression tests
 
-This compiles 32 bit on Mondern Linux Mint.  
-
-Jon Allen - March 9, 2027
-
-See FREEBSD_FIXES.md for BSD instructions
-
-See CROSS_PLATORM_REPORT.md for having freebsd and linux in same branch
-
--- note must use gmake
--- note only 32bit support
+(Older notes by Jon Allen, March 2026, referred to BUILD_REPORT.md and to
+32-bit-only, gmake-only builds; BUILDING.md supersedes them.  On FreeBSD use
+gmake; on Linux and macOS plain make works.)
 End fork note:
 
 0 Quick Start

@@ -3,7 +3,8 @@ How to install the portable CLU compiler
 
      Let ~CLU be the directory in which the distribution is located.
 
-     If your platform is Linux, simply type "make".  See below for a description
+     If your platform is Linux, FreeBSD or macOS, set CLUHOME and type "make all"
+(see BUILDING.md; use gmake on FreeBSD).  See below for a description
 of the steps automated by this Makefile, as well as for information about error
 messages that may appear.
 
@@ -14,28 +15,31 @@ directory by editing the definition of INSTALL_DIR in ~CLU/Makefile and typing
 
      You probably do not need to read any more of the information in this file.
 
-     If your platform (myPlat in what follows) is not Linux, you need to perform
-an analog of "make configure" by hand.  You can do this, and build the CLU
+     If your platform (myPlat in what follows) is none of those, you need to
+adapt the build by hand.  You can do this, and build the CLU
 system at the same time, by following the (suitably modified) steps performed by
 ~CLU/Makefile.
 
 1. Define the shell variable CLUHOME to wherever the distribution is installed
    (use setenv CLUHOME <dir> with csh; use export CLUHOME=<dir> with bash).
 
-2. Build and test the garbage collector
+2. Build and test the garbage collector (Boehm GC 8.2.12; "make gc" does this)
 	cd ~CLU/code/gc
 	     (the README there suggests the supported architectures)
-	./configure
-	make clean; make; make gctest
+	./configure --enable-static --disable-shared --disable-parallel-mark
+	make; make gctest
 	./gctest
+	cd ~CLU; ./switch_gc.sh 8.2.12     (links code/libgc.a)
 	     (if gctest works, you are in good shape; otherwise get help)
 
-3.  Create a suitably modified Makefile.myPlat from Makefile.linux in each of
-    the following directories:
+3.  Each of the following directories has a single Makefile that is used on
+    all supported platforms (there is no per-platform Makefile or symlink step):
         code/cmpasm code/libasm code/libclu code/sysasm code/sysclu
 	code/cmp cludent debug driver util
-    You may need to adjust OPT_FLAGS, DEBUG_FLAGS, and DEBUGGER_FLAGS.  Then
-        ln -s Makefile.myPlat Makefile in each of these directories
+    For a new platform, check the platform-dependent bits: the linker flag
+    selected in code/cmp/Makefile (LDXTRA) and in exe/plink, the platform macro
+    handling in code/include/pclu_sys.h, and any #ifdef __APPLE__-style blocks.
+    You may need to adjust OPT_FLAGS, DEBUG_FLAGS, and DEBUGGER_FLAGS.
 
 4. Build libpclu.a
 	cd ~CLU/code; make
