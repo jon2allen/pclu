@@ -8,8 +8,27 @@ the `master` branch.
 Branches: `master` is the 32-bit build; `64_bit_branch` (this one) is 64-bit and
 the only one that builds on macOS. Build them in separate clones.
 
-Tested: Linux aarch64, macOS arm64 (Apple Silicon) and FreeBSD 15 amd64 (x86-64).
-Linux x86-64 and Intel macOS should work but have not been verified on this branch.
+## Platforms tested
+
+| OS | CPU | Word size | Branch | Status | Date |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Linux | x86-64 (amd64) | 64-bit | `64_bit_branch` | Tested | 2026-12-10 |
+| Linux | arm64 (aarch64) | 64-bit | `64_bit_branch` | Tested (build, 4 test suites, 3 GC modes) | 2026-12-10 |
+| FreeBSD 15 | x86-64 (amd64) | 64-bit | `64_bit_branch` | Tested (needs the GC `gcconfig.h` patch, see below) | 2026-12-10 |
+| macOS | arm64 (Apple Silicon) | 64-bit | `64_bit_branch` | Tested (build, 4 test suites) | 2026-12-10 |
+| macOS | x86-64 (Intel) | 64-bit | `64_bit_branch` | Not tested; expected to work | - |
+| FreeBSD | arm64 | 64-bit | `64_bit_branch` | Not tested | - |
+| Linux | x86 (i386) | 32-bit | `master` | Tested earlier; not retested | March 2026 |
+| FreeBSD | x86 (i386) | 32-bit | `master` | Tested earlier; not retested | March 2026 |
+| Linux / FreeBSD | arm (32-bit) | 32-bit | `master` | Not tested | - |
+| macOS | any | 32-bit | - | Not supported (Apple dropped 32-bit executables) | - |
+
+"Tested" means a clean build that works. `tests/64bit/run_tests.sh` was run on
+Linux arm64 (all three GC modes) and macOS arm64; add a note to the other rows
+when the suite has been run there too.
+The 32-bit rows come from the notes in `BUILD_REPORT.md` and `FREEBSD_FIXES.md`
+on `master`; this branch does not build 32-bit code. Please update the table
+(and date) whenever you re-test a platform.
 
 ## Requirements
 - A C compiler (`gcc`/`cc`/clang), `make`, `ar`, `ranlib` and a POSIX shell.
