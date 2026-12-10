@@ -43,6 +43,10 @@
 #include "gc_hdrs.h"
 #include "gc_locks.h"
 #include "config.h"
+/* macOS is BSD-derived: build it with the FreeBSD code paths. */
+#if defined(DARWIN) && !defined(FREEBSD) && !defined(LINUX)
+#define FREEBSD
+#endif
 #if (defined(LINUX) || defined(FREEBSD)) || defined(FREEBSD)
 #define gcollect GC_gcollect
 #define gccount GC_gc_no
@@ -363,7 +367,11 @@ extern struct OPS *NULL_OPS;
 #define zero_ops (struct OPS**)0
 #define m1_ops (struct OPS**)-1
 
+#ifdef __APPLE__
+#include <strings.h>
+#else
 extern void bcopy();
+#endif
 extern void perror();
 extern void clu_alloc();
 extern void clu_alloc_atomic();

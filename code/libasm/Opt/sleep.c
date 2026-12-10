@@ -43,7 +43,7 @@ CLUREF secs;
 	secs.num = isecs;
 	if (secs.num == 0) signal(ERR_ok);
 	vec.sa_handler = sleep_alarm;
-#if (defined(LINUX) || defined(FREEBSD)) && !defined(OLD_LINUX)
+#if (defined(LINUX) || defined(FREEBSD)) && !defined(OLD_LINUX) && !defined(__APPLE__)
 	#ifdef FREEBSD
 vec.sa_mask.__bits[0]
 #else

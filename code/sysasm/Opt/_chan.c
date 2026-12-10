@@ -364,7 +364,7 @@ errcode err;
 	temp_chan2->fn.str = fname.str;
 	temp_chan2->typ.num = oth;
 
-	result = socketpair(fildes);
+	result = socketpair((int)domain.num, (int)socktype.num, (int)protocol.num, fildes);
 	if (result == -1) {
 		elist[0] = _unix_erstr(errno);
 		signal(ERR_not_possible);
