@@ -1,0 +1,318 @@
+% _wordvec sub-word operations on 64-bit words.
+% Bit numbering for get_byte/set_byte: bit 1 is the most significant bit,
+% and (bit, len) names the len bits ENDING at bit.
+
+W = 64
+H = 1234605616436508552		% 0x1122334455667788
+
+expect_bounds_get = proc (name: string, wv: _wordvec, wrd, bit, len: int)
+    got: bool := false
+    x: int := _wordvec$get_byte(wv, wrd, bit, len)
+       except when bounds: got := true
+	      when illegal_size: got := false
+	      end
+    tcheck$ok(name, got)
+    end expect_bounds_get
+
+expect_size_get = proc (name: string, wv: _wordvec, wrd, bit, len: int)
+    got: bool := false
+    x: int := _wordvec$get_byte(wv, wrd, bit, len)
+       except when illegal_size: got := true
+	      when bounds: got := false
+	      end
+    tcheck$ok(name, got)
+    end expect_size_get
+
+pow2m1 = proc (len: int) returns (int)
+    % 2**len - 1 as a signed 64-bit value
+    if len = 64 then return(-1) end
+    if len = 63 then return(9223372036854775807) end
+    return(2 ** len - 1)
+    end pow2m1
+
+test_get_byte = proc ()
+    wv: _wordvec := _wordvec$create(3)
+    _wordvec$store(wv, 1, H)
+    _wordvec$store(wv, 2, -1)
+    _wordvec$store(wv, 3, 0)
+
+    tcheck$eq_int("fetch", _wordvec$fetch(wv, 1), H)
+    tcheck$eq_int("gb 33-48", _wordvec$get_byte(wv, 1, 48, 16), 21862)	% 0x5566
+    tcheck$eq_int("gb top byte", _wordvec$get_byte(wv, 1, 8, 8), 17)	% 0x11
+    tcheck$eq_int("gb low byte", _wordvec$get_byte(wv, 1, 64, 8), 136)	% 0x88
+    tcheck$eq_int("gb msb", _wordvec$get_byte(wv, 1, 1, 1), 0)
+    tcheck$eq_int("gb 1-4", _wordvec$get_byte(wv, 1, 4, 4), 1)
+    tcheck$eq_int("gb bit61", _wordvec$get_byte(wv, 1, 61, 1), 1)
+    tcheck$eq_int("gb whole", _wordvec$get_byte(wv, 1, 64, 64), H)
+    tcheck$eq_int("gb 32-bit mid", _wordvec$get_byte(wv, 1, 48, 32),
+		  860116326)					% 0x33445566
+    tcheck$eq_int("ones whole", _wordvec$get_byte(wv, 2, 64, 64), -1)
+    tcheck$eq_int("ones 63", _wordvec$get_byte(wv, 2, 64, 63),
+		  9223372036854775807)
+    tcheck$eq_int("ones 32", _wordvec$get_byte(wv, 2, 32, 32), 4294967295)
+    tcheck$eq_int("ones msb", _wordvec$get_byte(wv, 2, 1, 1), 1)
+    tcheck$eq_int("zeros", _wordvec$get_byte(wv, 3, 64, 64), 0)
+
+    expect_size_get("len 0", wv, 1, 8, 0)
+    expect_size_get("len 65", wv, 1, 64, 65)
+    expect_size_get("len -1", wv, 1, 8, -1)
+    expect_bounds_get("wrd 0", wv, 0, 8, 8)
+    expect_bounds_get("wrd 4", wv, 4, 8, 8)
+    expect_bounds_get("len>bit", wv, 1, 4, 5)
+    expect_bounds_get("bit 65", wv, 1, 65, 8)
+    expect_bounds_get("bit 0", wv, 1, 0, 1)
+    end test_get_byte
+
+% set every (bit, len) field of a word and prove that the field has the new
+% value while every bit outside it is unchanged.
+test_set_byte_all = proc ()
+    wv: _wordvec := _wordvec$create(1)
+    backgrounds: array[int] := array[int]$[H, -1, 0, 6148914691236517205,
+					     -6148914691236517206]
+    bad: int := 0
+    for bg: int in array[int]$elements(backgrounds) do
+	for bit: int in int$from_to(1, W) do
+	    for len: int in int$from_to(1, bit) do
+		for v: int in sequence[int]$elements(sequence[int]$[-1, 0, 1]) do
+		    _wordvec$store(wv, 1, bg)
+		    pre: int := 0
+		    if bit - len >= 1
+		       then pre := _wordvec$get_byte(wv, 1, bit - len, bit - len) end
+		    suf: int := 0
+		    if bit < W
+		       then suf := _wordvec$get_byte(wv, 1, W, W - bit) end
+		    _wordvec$set_byte(wv, v, 1, bit, len)
+		    want: int := 0
+		    if v = -1 then want := pow2m1(len)
+		     elseif v = 1 then want := 1 end
+		    if _wordvec$get_byte(wv, 1, bit, len) ~= want then bad := bad + 1 end
+		    if bit - len >= 1
+		       then if _wordvec$get_byte(wv, 1, bit - len, bit - len) ~= pre
+			       then bad := bad + 1 end
+			    end
+		    if bit < W
+		       then if _wordvec$get_byte(wv, 1, W, W - bit) ~= suf
+			       then bad := bad + 1 end
+			    end
+		    end
+		end
+	    end
+	end
+    tcheck$eq_int("set_byte all fields", bad, 0)
+
+    % value wider than the field is truncated to the field
+    _wordvec$store(wv, 1, 0)
+    _wordvec$set_byte(wv, 43981, 1, 48, 16)		% 0xABCD
+    tcheck$eq_int("set 0xABCD", _wordvec$fetch(wv, 1), 2882338816)	% 0xABCD0000
+    _wordvec$store(wv, 1, H)
+    _wordvec$set_byte(wv, 43981, 1, 48, 16)
+    tcheck$eq_int("set into pattern", _wordvec$fetch(wv, 1), 1234605617886099336)
+    _wordvec$store(wv, 1, 0)
+    _wordvec$set_byte(wv, 4660, 1, 8, 4)		% 0x1234 -> low nibble 4
+    tcheck$eq_int("truncate", _wordvec$get_byte(wv, 1, 8, 8), 4)
+
+    ok: bool := false
+    _wordvec$set_byte(wv, 1, 1, 8, 0)
+       except when illegal_size: ok := true end
+    tcheck$ok("set len 0", ok)
+    ok := false
+    _wordvec$set_byte(wv, 1, 2, 8, 8)
+       except when bounds: ok := true end
+    tcheck$ok("set wrd 2", ok)
+    end test_set_byte_all
+
+% byte / 16-bit / 32-bit views (little-endian byte numbering, index 1 = first byte)
+test_sub_word = proc ()
+    wv: _wordvec := _wordvec$create(3)
+    for i: int in int$from_to(1, 24) do _wordvec$bstore(wv, i, i * 3) end
+    ok: bool := true
+    for i: int in int$from_to(1, 24) do
+	if _wordvec$bfetch(wv, i) ~= i * 3 then ok := false end
+	end
+    tcheck$ok("bstore/bfetch", ok)
+
+    % bstore changes exactly one byte
+    _wordvec$store(wv, 2, -1)
+    _wordvec$bstore(wv, 11, 0)
+    tcheck$eq_int("bstore one byte", _wordvec$fetch(wv, 2), -16711681) % 0xFFFFFFFFFF00FFFF
+    _wordvec$bstore(wv, 11, 511)				% masked to 0xff
+    tcheck$eq_int("bstore mask", _wordvec$fetch(wv, 2), -1)
+
+    % wfetch/wstore at every byte offset, including those straddling words
+    bad: int := 0
+    for i: int in int$from_to(1, 23) do
+	_wordvec$store(wv, 1, 0)
+	_wordvec$store(wv, 2, 0)
+	_wordvec$store(wv, 3, 0)
+	_wordvec$wstore(wv, i, 43981)				% 0xABCD
+	if _wordvec$wfetch(wv, i) ~= 43981 then bad := bad + 1 end
+	if _wordvec$bfetch(wv, i) ~= 205 then bad := bad + 1 end	% 0xCD
+	if _wordvec$bfetch(wv, i + 1) ~= 171 then bad := bad + 1 end	% 0xAB
+	n: int := 0
+	for j: int in int$from_to(1, 24) do
+	    if _wordvec$bfetch(wv, j) ~= 0 then n := n + 1 end
+	    end
+	if n ~= 2 then bad := bad + 1 end
+	end
+    tcheck$eq_int("wstore/wfetch all offsets", bad, 0)
+
+    bad := 0
+    for i: int in int$from_to(1, 21) do
+	_wordvec$store(wv, 1, 0)
+	_wordvec$store(wv, 2, 0)
+	_wordvec$store(wv, 3, 0)
+	_wordvec$lstore(wv, i, 3735928559)			% 0xDEADBEEF
+	if _wordvec$lfetch(wv, i) ~= 3735928559 then bad := bad + 1 end
+	if _wordvec$bfetch(wv, i) ~= 239 then bad := bad + 1 end	% 0xEF
+	if _wordvec$bfetch(wv, i + 3) ~= 222 then bad := bad + 1 end	% 0xDE
+	n: int := 0
+	for j: int in int$from_to(1, 24) do
+	    if _wordvec$bfetch(wv, j) ~= 0 then n := n + 1 end
+	    end
+	if n ~= 4 then bad := bad + 1 end
+	end
+    tcheck$eq_int("lstore/lfetch all offsets", bad, 0)
+
+    % neighbours are preserved
+    _wordvec$store(wv, 1, -1)
+    _wordvec$store(wv, 2, -1)
+    _wordvec$lstore(wv, 7, 0)
+    tcheck$eq_int("lstore keeps neighbours lo", _wordvec$get_byte(wv, 1, 64, 48),
+		  281474976710655)				% low 6 bytes of word 1
+    tcheck$eq_int("lstore zero", _wordvec$lfetch(wv, 7), 0)
+    tcheck$eq_int("lstore keeps byte 6", _wordvec$bfetch(wv, 6), 255)
+    tcheck$eq_int("lstore keeps byte 11", _wordvec$bfetch(wv, 11), 255)
+
+    % bounds
+    ok := false
+    x: int := _wordvec$bfetch(wv, 25) except when bounds: ok := true end
+    tcheck$ok("bfetch 25", ok)
+    ok := false
+    x := _wordvec$bfetch(wv, 0) except when bounds: ok := true end
+    tcheck$ok("bfetch 0", ok)
+    ok := false
+    x := _wordvec$wfetch(wv, 24) except when bounds: ok := true end
+    tcheck$ok("wfetch 24", ok)
+    ok := false
+    x := _wordvec$lfetch(wv, 22) except when bounds: ok := true end
+    tcheck$ok("lfetch 22", ok)
+    end test_sub_word
+
+% fetch2/store2 split a word into two halves; xstore replaces the whole word
+test_halves = proc ()
+    wv: _wordvec := _wordvec$create(2)
+    _wordvec$store2(wv, 1, 305419896, 2596069104)	% 0x12345678, 0x9ABCDEF0
+    l, r: int := _wordvec$fetch2(wv, 1)
+    tcheck$eq_int("fetch2 left", l, 305419896)
+    tcheck$eq_int("fetch2 right", r, 2596069104)
+
+    _wordvec$store(wv, 2, -1)
+    _wordvec$xstore(wv, 2, 171, 1193046)		% b=0xAB, l=0x123456
+    tcheck$eq_int("xstore replaces whole word", _wordvec$fetch(wv, 2), 2870096982) % 0xAB123456
+    _wordvec$xstore(wv, 2, 255, 16777215)
+    tcheck$eq_int("xstore max", _wordvec$fetch(wv, 2), 4294967295)
+    end test_halves
+
+% sizes, copies and word moves
+test_misc = proc ()
+    tcheck$eq_int("word_size", _wordvec$word_size(), 64)
+    tcheck$eq_int("byte_size", _wordvec$byte_size(), 8)
+    tcheck$eq_int("bytes_per_word", _wordvec$bytes_per_word(), 8)
+    wv: _wordvec := _wordvec$create(10)
+    tcheck$eq_int("size", _wordvec$size(wv), 10)
+    for i: int in int$from_to(1, 10) do _wordvec$store(wv, i, i * 1000000007 * 1000) end
+    c: _wordvec := _wordvec$copy(wv)
+    ok: bool := true
+    for i: int in int$from_to(1, 10) do
+	if _wordvec$fetch(c, i) ~= i * 1000000007 * 1000 then ok := false end
+	end
+    tcheck$ok("copy", ok)
+    tcheck$ok("copy distinct", c ~= wv)
+    big: _wordvec := _wordvec$create(0)
+    tcheck$eq_int("create 0", _wordvec$size(big), 0)
+    toobig: bool := false
+    big := _wordvec$create(-1) except when toobig: toobig := true end
+    tcheck$ok("create -1", toobig)
+    toobig := false
+    big := _wordvec$create(4000000000) except when toobig: toobig := true end
+    tcheck$ok("create huge", toobig)
+    end test_misc
+
+% move_lr / move_rl / move_b2w / move_w2b / move_v work on BYTES
+test_moves = proc ()
+    a: _wordvec := _wordvec$create(2)
+    b: _wordvec := _wordvec$create(2)
+    for i: int in int$from_to(1, 16) do _wordvec$bstore(a, i, i) end
+
+    _wordvec$move_lr(a, 1, b, 1, 16)
+    ok: bool := true
+    for i: int in int$from_to(1, 16) do
+	if _wordvec$bfetch(b, i) ~= i then ok := false end
+	end
+    tcheck$ok("move_lr copy", ok)
+    tcheck$eq_int("move_lr word", _wordvec$fetch(b, 1), _wordvec$fetch(a, 1))
+
+    % overlapping, destination after source: move_rl is the safe direction
+    for i: int in int$from_to(1, 16) do _wordvec$bstore(a, i, i) end
+    _wordvec$move_rl(a, 1, a, 3, 8)
+    ok := true
+    for i: int in int$from_to(1, 8) do
+	if _wordvec$bfetch(a, i + 2) ~= i then ok := false end
+	end
+    tcheck$ok("move_rl overlap", ok)
+    tcheck$eq_int("move_rl untouched head", _wordvec$bfetch(a, 2), 2)
+
+    % overlapping, destination before source: move_lr is the safe direction
+    for i: int in int$from_to(1, 16) do _wordvec$bstore(a, i, i) end
+    _wordvec$move_lr(a, 3, a, 1, 8)
+    ok := true
+    for i: int in int$from_to(1, 8) do
+	if _wordvec$bfetch(a, i) ~= i + 2 then ok := false end
+	end
+    tcheck$ok("move_lr overlap", ok)
+
+    % counts are clamped to what fits (as in the original), not an error
+    for i: int in int$from_to(1, 16) do _wordvec$bstore(b, i, 0) end
+    _wordvec$move_lr(a, 9, b, 13, 100)
+    tcheck$eq_int("clamp copied", _wordvec$bfetch(b, 16), 12)
+    tcheck$eq_int("clamp stops", _wordvec$bfetch(b, 12), 0)
+    bnd: bool := false
+    _wordvec$move_lr(a, 17, b, 1, 1) except when bounds: bnd := true end
+    tcheck$ok("move_lr src bounds", bnd)
+    bnd := false
+    _wordvec$move_lr(a, 1, b, 0, 1) except when bounds: bnd := true end
+    tcheck$ok("move_lr dst bounds", bnd)
+    bnd := false
+    _wordvec$move_lr(a, 1, b, 1, -1) except when negative_size: bnd := true end
+    tcheck$ok("move_lr negative", bnd)
+
+    % bytevec <-> wordvec (little-endian host byte order within a word)
+    bv: _bytevec := _bytevec$create(16)
+    for i: int in int$from_to(1, 16) do _bytevec$store(bv, i, char$i2c(i + 64)) end
+    ww: _wordvec := _wordvec$create(2)
+    _wordvec$move_b2w(bv, 1, ww, 1, 16)
+    tcheck$eq_int("b2w byte 1", _wordvec$bfetch(ww, 1), 65)
+    tcheck$eq_int("b2w byte 16", _wordvec$bfetch(ww, 16), 80)
+    tcheck$eq_int("b2w word 1 (LE)", _wordvec$fetch(ww, 1), 5208208757389214273) % "ABCDEFGH"
+    bv2: _bytevec := _bytevec$create(16)
+    _wordvec$move_w2b(ww, 1, bv2, 1, 16)
+    ok := true
+    for i: int in int$from_to(1, 16) do
+	if _bytevec$fetch(bv2, i) ~= char$i2c(i + 64) then ok := false end
+	end
+    tcheck$ok("w2b roundtrip", ok)
+    % clamped
+    bv3: _bytevec := _bytevec$create(4)
+    _wordvec$move_w2b(ww, 1, bv3, 1, 100)
+    tcheck$eq_int("w2b clamp", char$c2i(_bytevec$fetch(bv3, 4)), 68)
+    end test_moves
+
+start_up = proc ()
+    test_moves()
+    test_get_byte()
+    test_set_byte_all()
+    test_sub_word()
+    test_halves()
+    test_misc()
+    tcheck$summary("wordvec_bytes")
+    end start_up

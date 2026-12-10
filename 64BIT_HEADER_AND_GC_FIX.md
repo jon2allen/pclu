@@ -53,7 +53,22 @@ recycled blocks gave nondeterministic garbage. `clu_alloc_atomic` now `memset`s.
 * Diagnostics in `gc_read.c` go through `PCLU_DBG(...)`, silent unless built
   with `-DPCLU_DEBUG`.
 
+## Random, _wordvec and tests
+- `random.c`: state is now explicit `uint32_t`; the algorithm keeps the original
+  32-bit semantics (arithmetic shift, 31-bit result mask applied on 32-bit
+  values), so sequences match the 32-bit implementation.
+- `_wordvec.c`: `create` uses `long` size math (no int truncation, bounded by
+  MAX_STR/8); `xstore` replaces the whole 64-bit word (no stale upper half);
+  the byte-move operations use `long` math and keep the original clamping
+  semantics. Note: `_wordvec$move_*` count **bytes**, despite spec comments.
+- Reals remain 32-bit floats by design (`CLUREF.real` is `float`), so literals
+  beyond ~3.4e38 become `inf`; this is not a 64-bit issue.
+- `tests/64bit/run_tests.sh` builds and runs `test_random`, `test_wordvec_bytes`
+  (get/set_byte exhaustive over every bit/len), `test_gc_stress` and
+  `test_complex_objects` (gc_dump/gc_read round trips) under three variants:
+  normal, GC-heavy (`GC_FREE_SPACE_DIVISOR=40`) and GC off (`GC_DONT_GC=1`).
+  `TEST_VARIANTS` selects variants. All pass on aarch64 Linux.
+
 ## Still open (see 64BIT_PORT.md)
-`random.c` masks (`0x7FFFFFFF`), `_wordvec` `get_byte`/`set_byte` bit logic,
-complex-object and GC stress tests, x86-64 verification, and macOS support
-(no `Makefile.darwin`, `plink` uses GNU ld flags, `char **environ`).
+x86-64 verification and macOS support (no `Makefile.darwin`, `plink` uses GNU
+ld flags, `char **environ`).

@@ -1,0 +1,45 @@
+% tcheck: tiny assertion helper shared by the 64-bit tests.
+% Only failures are printed; summary() prints one RESULT line.
+
+tcheck = cluster is ok, eq_int, eq_str, summary
+
+    rep = null
+
+    own passes: int := 0
+    own fails: int := 0
+
+    ok = proc (name: string, cond: bool)
+	if cond
+	   then passes := passes + 1
+	   else fails := fails + 1
+		stream$putl(stream$primary_output(), "FAIL " || name)
+	   end
+	end ok
+
+    eq_int = proc (name: string, got, want: int)
+	if got = want
+	   then passes := passes + 1
+	   else fails := fails + 1
+		stream$putl(stream$primary_output(),
+			    "FAIL " || name || ": got " || int$unparse(got)
+			    || ", want " || int$unparse(want))
+	   end
+	end eq_int
+
+    eq_str = proc (name: string, got, want: string)
+	if got = want
+	   then passes := passes + 1
+	   else fails := fails + 1
+		stream$putl(stream$primary_output(),
+			    "FAIL " || name || ": got [" || got
+			    || "], want [" || want || "]")
+	   end
+	end eq_str
+
+    summary = proc (suite: string)
+	stream$putl(stream$primary_output(),
+		    "RESULT " || suite || ": " || int$unparse(passes)
+		    || " passed, " || int$unparse(fails) || " failed")
+	end summary
+
+    end tcheck

@@ -24,22 +24,32 @@ static char rcsid[] = "$Header: random.c,v 1.3 91/07/18 14:36:18 root Exp $";
 
 #include "pclu_err.h"
 #include "pclu_sys.h"
+#include <stdint.h>
 
 extern CLUREF clu_empty_string;
 extern char **environ;
 
-static CLUREF random_hi;
-static CLUREF random_lo;
+/*
+ * The generator state is two 32-bit words and the sequence is defined in
+ * terms of 32-bit arithmetic.  CLUREF.num is a 64-bit long on LP64 hosts, so
+ * the state is kept in explicit uint32_t and every step is done in 32 bits;
+ * this reproduces the original 32-bit sequences exactly.
+ */
+static uint32_t random_hi;
+static uint32_t random_lo;
 static int random_init = 0;
 
 #define hi random_hi
 #define lo random_lo
 #define init random_init
 
+#define RANDOM_HI0 0xbfc896dfU
+#define RANDOM_LO0 0x6ab8724aU
+
 errcode randomOPreset()
 {
-	hi.num = 0Xbfc896df;
-	lo.num = 0X6ab8724a;
+	hi = RANDOM_HI0;
+	lo = RANDOM_LO0;
 	init = true;
 	signal(ERR_ok);
 	}
@@ -48,38 +58,35 @@ errcode randomOPseed(x)
 CLUREF x;
 {
 	if (init == false) {
-		hi.num = 0Xbfc896df;
-		lo.num = 0X6ab8724a;
+		hi = RANDOM_HI0;
+		lo = RANDOM_LO0;
 		init = true;
 		}
-	hi.num = hi.num ^ x.num;
+	hi = hi ^ (uint32_t)x.num;
 	signal(ERR_ok);
 	}
 
 errcode randomOPnext(x, ans)
 CLUREF x, *ans;
 {
-CLUREF newhi, newlo;
-CLUREF temphi, templo; /* aka n1 n0 */
-CLUREF save;		/* aka n2 */
-int flag;
+uint32_t n1, n0, save;
+uint32_t flag;
+int32_t shifted;
 
 	if (init == false) {
-		hi.num = 0Xbfc896df;
-		lo.num = 0X6ab8724a;
+		hi = RANDOM_HI0;
+		lo = RANDOM_LO0;
 		init = true;
 		}
-	templo.num = lo.num;
-	temphi.num = hi.num;
-	lo.num = temphi.num;
-	save.num = temphi.num;
-	flag = temphi.num & 1;
-/*	temphi.num = temphi.num >> 1; not necessary */
-	templo.num = templo.num >> 1;
-	templo.num = (templo.num & 0x7fffffff) | (flag << 31);
-	save.num = save.num ^ templo.num;
-	hi.num = save.num;
-	save.num = save.num >> 2;
-	ans->num = (save.num & 0X7fffffff) % x.num; /* force result non-negative */
+	n1 = hi;
+	n0 = lo;
+	lo = n1;
+	flag = n1 & 1;
+	n0 = (n0 >> 1) | (flag << 31);
+	save = n1 ^ n0;
+	hi = save;
+	/* arithmetic shift of the signed 32-bit value, then force non-negative */
+	shifted = ((int32_t)save) >> 2;
+	ans->num = (long)((uint32_t)shifted & 0x7fffffffU) % x.num;
 	signal(ERR_ok);
 	}

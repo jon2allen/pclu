@@ -1,0 +1,252 @@
+% Garbage collector stress test.  Builds structures that must survive many
+% collections, churns garbage in between, forces collections, and re-verifies
+% everything.  A collector that frees live objects, or an allocator that hands
+% back dirty memory, shows up as a changed value or a crash.
+
+% ---- a recursive structure: variant of an int or an array of subtrees -------
+
+tree = cluster is leaf, node, sum, count, depth
+
+    rep = variant[leaf: int, node: array[tree]]
+
+    leaf = proc (i: int) returns (cvt)
+	return(rep$make_leaf(i))
+	end leaf
+
+    node = proc (kids: array[tree]) returns (cvt)
+	return(rep$make_node(kids))
+	end node
+
+    sum = proc (t: cvt) returns (int)
+	tagcase t
+	   tag leaf (i: int):
+	       return(i)
+	   tag node (kids: array[tree]):
+	       s: int := 0
+	       for k: tree in array[tree]$elements(kids) do
+		   s := s + tree$sum(k)
+		   end
+	       return(s)
+	   end
+	end sum
+
+    count = proc (t: cvt) returns (int)
+	tagcase t
+	   tag leaf (i: int):
+	       return(1)
+	   tag node (kids: array[tree]):
+	       n: int := 1
+	       for k: tree in array[tree]$elements(kids) do
+		   n := n + tree$count(k)
+		   end
+	       return(n)
+	   end
+	end count
+
+    depth = proc (t: cvt) returns (int)
+	tagcase t
+	   tag leaf (i: int):
+	       return(0)
+	   tag node (kids: array[tree]):
+	       d: int := 0
+	       for k: tree in array[tree]$elements(kids) do
+		   d := int$max(d, tree$depth(k))
+		   end
+	       return(d + 1)
+	   end
+	end depth
+
+    end tree
+
+build = proc (d, branch: int, counter: array[int]) returns (tree)
+    if d = 0
+       then counter[1] := counter[1] + 1
+	    return(tree$leaf(counter[1]))
+       end
+    kids: array[tree] := array[tree]$new()
+    for i: int in int$from_to(1, branch) do
+	array[tree]$addh(kids, build(d - 1, branch, counter))
+	end
+    return(tree$node(kids))
+    end build
+
+% ---- garbage -----------------------------------------------------------------
+
+% allocate and verify short-lived objects of several kinds; returns number of
+% inconsistencies seen (0 expected)
+churn = proc (n: int) returns (int)
+    bad: int := 0
+    for i: int in int$from_to(1, n) do
+	a: array[int] := array[int]$new()
+	for j: int in int$from_to(1, 8) do array[int]$addh(a, i + j) end
+	s: string := int$unparse(i) || "/" || int$unparse(i * 7)
+	r: record[id: int, name: string, data: array[int]] :=
+	    record[id: int, name: string, data: array[int]]${id: i, name: s, data: a}
+	q: sequence[string] := sequence[string]$[s, s || s, ""]
+	if r.data[3] ~= i + 3 cor r.id ~= i cor r.name ~= s
+	   cor string$size(q[2]) ~= 2 * string$size(s) cor q[3] ~= ""
+	   then bad := bad + 1 end
+	end
+    return(bad)
+    end churn
+
+% ---- deep recursion with live heap objects in every frame -------------------
+
+deep = proc (n: int) returns (int)
+    r: record[id: int, name: string, data: array[int]] :=
+	record[id: int, name: string, data: array[int]]${id: n,
+							name: int$unparse(n),
+							data: array[int]$[n, n + 1]}
+    if n = 0
+       then _gc$gc()
+	    return(0)
+       end
+    v: int := deep(n - 1)
+    if r.id ~= n cor r.name ~= int$unparse(n) cor r.data[2] ~= n + 1
+       then return(-1000000000) end
+    return(v + 1)
+    end deep
+
+ltrim = proc (s: string) returns (string)
+    i: int := 1
+    while i <= string$size(s) cand s[i] = ' ' do i := i + 1 end
+    return(string$substr(s, i, string$size(s) - i + 1))
+    end ltrim
+
+% ---- main ---------------------------------------------------------------------
+
+start_up = proc ()
+    gc0: int := _gc$count()
+
+    % 1. deep tree survives collections
+    counter: array[int] := array[int]$[0]
+    t: tree := build(6, 5, counter)
+    leaves: int := counter[1]
+    want_sum: int := leaves * (leaves + 1) / 2
+    tcheck$eq_int("tree leaves", leaves, 15625)
+    tcheck$eq_int("tree sum", tree$sum(t), want_sum)
+    tcheck$eq_int("tree count", tree$count(t), 19531)
+    tcheck$eq_int("tree depth", tree$depth(t), 6)
+    for i: int in int$from_to(1, 5) do
+	_gc$gc()
+	tcheck$eq_int("tree sum after gc " || int$unparse(i), tree$sum(t), want_sum)
+	end
+
+    % 2. keep samples of different kinds while churning garbage
+    n_keep: int := 20000
+    kept_str: array[string] := array[string]$new()
+    kept_arr: array[array[int]] := array[array[int]]$new()
+    for i: int in int$from_to(1, n_keep) do
+	array[string]$addh(kept_str, int$unparse(i * i) || ":" || int$unparse(-i))
+	array[array[int]]$addh(kept_arr, array[int]$[i, i * 3, -i, i * 4294967296])
+	if i // 1000 = 0 then tcheck$eq_int("churn " || int$unparse(i), churn(2000), 0) end
+	end
+    for round: int in int$from_to(1, 3) do
+	tcheck$eq_int("churn big " || int$unparse(round), churn(60000), 0)
+	_gc$gc()
+	end
+    bad: int := 0
+    for i: int in int$from_to(1, n_keep) do
+	if kept_str[i] ~= int$unparse(i * i) || ":" || int$unparse(-i) then bad := bad + 1 end
+	a: array[int] := kept_arr[i]
+	if a[1] ~= i cor a[2] ~= i * 3 cor a[3] ~= -i cor a[4] ~= i * 4294967296
+	   then bad := bad + 1 end
+	end
+    tcheck$eq_int("kept strings/arrays intact", bad, 0)
+    tcheck$eq_int("tree sum after churn", tree$sum(t), want_sum)
+
+    % 3. hash table with string and integer keys
+    ti: table[int, string] := table[int, string]$create(1024, hash_int, int$equal)
+    ts: table[string, int] := table[string, int]$create(1024, hash, string$equal)
+    for i: int in int$from_to(1, 20000) do
+	table[int, string]$bind(ti, i * 1000003, int$unparse(i))
+	table[string, int]$bind(ts, "key" || int$unparse(i), i * i)
+	end
+    tcheck$eq_int("churn with tables", churn(100000), 0)
+    _gc$gc()
+    bad := 0
+    for i: int in int$from_to(1, 20000) do
+	if table[int, string]$lookup(ti, i * 1000003) ~= int$unparse(i) then bad := bad + 1 end
+	if table[string, int]$lookup(ts, "key" || int$unparse(i)) ~= i * i then bad := bad + 1 end
+	end
+    tcheck$eq_int("table lookups", bad, 0)
+    for i: int in int$from_to(1, 20000) do
+	if i // 2 = 1
+	   then x: string := table[int, string]$remove(ti, i * 1000003) end
+	end
+    _gc$gc()
+    tcheck$eq_int("table count after removes", table[int, string]$count(ti), 10000)
+    bad := 0
+    for i: int in int$from_to(1, 20000) do
+	ex: bool := table[int, string]$exists(ti, i * 1000003)
+	if ex ~= (i // 2 = 0) then bad := bad + 1 end
+	end
+    tcheck$eq_int("table exists after removes", bad, 0)
+
+    % 4. big objects
+    big: array[int] := array[int]$new()
+    for i: int in int$from_to(1, 1000000) do array[int]$addh(big, i * 3) end
+    s: string := "abcdefgh"
+    for i: int in int$from_to(1, 20) do s := s || s end		% 8 MB
+    _gc$gc()
+    tcheck$eq_int("big array size", array[int]$size(big), 1000000)
+    tcheck$eq_int("big array[1]", big[1], 3)
+    tcheck$eq_int("big array[500000]", big[500000], 1500000)
+    tcheck$eq_int("big array[1000000]", big[1000000], 3000000)
+    tcheck$eq_int("big string size", string$size(s), 8388608)
+    tcheck$eq_str("big string head", string$substr(s, 1, 8), "abcdefgh")
+    tcheck$eq_str("big string mid", string$substr(s, 4194301, 8), "efghabcd")
+    tcheck$eq_str("big string tail", string$substr(s, 8388601, 8), "abcdefgh")
+
+    % 5. deep recursion: live objects in every stack frame during a collection
+    tcheck$eq_int("deep recursion", deep(10000), 10000)
+
+    % 6. bignums (many small allocations, values larger than 64 bits)
+    f: bigint := bigint$i2bi(1)
+    for i: int in int$from_to(2, 100) do
+	f := bigint$mul(f, bigint$i2bi(i))
+	if i // 25 = 0 then _gc$gc() end
+	end
+    tcheck$eq_str("100!", ltrim(bigint$unparse(f)),
+	"93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000")
+    p: bigint := bigint$i2bi(1)
+    for i: int in int$from_to(1, 300) do
+	p := bigint$add(p, p)
+	end
+    tcheck$eq_str("2^300", ltrim(bigint$unparse(p)),
+	"2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376")
+
+    % 7. hash functions: always in range (regression for pointer truncation)
+    objs: array[array[int]] := array[array[int]]$new()
+    for i: int in int$from_to(1, 5000) do array[array[int]]$addh(objs, array[int]$[i]) end
+    bad := 0
+    for o: array[int] in array[array[int]]$elements(objs) do
+	for m: int in sequence[int]$elements(sequence[int]$[1, 2, 7, 1024, 99991]) do
+	    h: int := hash_obj(_cvt[array[int], _obj](o), m)
+	    if h < 0 cor h >= m then bad := bad + 1 end
+	    end
+	end
+    tcheck$eq_int("hash_obj range", bad, 0)
+    bad := 0
+    for i: int in int$from_to(-3000, 3000) do
+	for m: int in sequence[int]$elements(sequence[int]$[1, 2, 7, 1024, 99991]) do
+	    h: int := hash_int(i * 1000000007, m)
+	    if h < 0 cor h >= m then bad := bad + 1 end
+	    end
+	end
+    tcheck$eq_int("hash_int range", bad, 0)
+    bad := 0
+    for i: int in int$from_to(0, 3000) do
+	h: int := hash(int$unparse(i) || "abc", 1009)
+	if h < 0 cor h >= 1009 then bad := bad + 1 end
+	end
+    tcheck$eq_int("hash range", bad, 0)
+
+    % 8. everything built at the start is still intact at the end
+    tcheck$eq_int("final tree sum", tree$sum(t), want_sum)
+    tcheck$eq_int("final tree count", tree$count(t), 19531)
+
+    stream$putl(stream$primary_output(),
+		"info: collections during test: " || int$unparse(_gc$count() - gc0))
+    tcheck$summary("gc_stress")
+    end start_up

@@ -1,0 +1,48 @@
+% random must reproduce the original 32-bit sequences exactly.
+% Reference values come from a literal int32 simulation of the original
+% algorithm (explicit 32-bit wraparound and arithmetic shifts).
+
+check_seq = proc (name: string, n, modulus: int, want: sequence[int])
+    for i: int in int$from_to(1, n) do
+	tcheck$eq_int(name || "[" || int$unparse(i) || "]",
+		      random$next(modulus), want[i])
+	end
+    end check_seq
+
+start_up = proc ()
+    % default initial state (no reset/seed yet)
+    check_seq("mod1000", 20, 1000,
+	      sequence[int]$[134, 477, 810, 104, 29, 601, 579, 635, 2, 595,
+			     614, 447, 384, 875, 879, 166, 17, 706, 418, 551])
+    check_seq("mod2^31-1", 10, 2147483647,
+	      sequence[int]$[1864592670, 2049372621, 1840727874, 1889812388,
+			     109026309, 506299351, 487738837, 302287934,
+			     479046356, 1972366539])
+
+    random$reset()
+    random$seed(12345)
+    check_seq("seed12345", 10, 100,
+	      sequence[int]$[32, 48, 40, 46, 92, 33, 37, 53, 59, 43])
+
+    random$reset()
+    random$seed(-7)
+    check_seq("seed-7", 8, 1000000,
+	      sequence[int]$[491776, 978212, 413028, 23542, 378212, 303231,
+			     176749, 589906])
+
+    % reset restores the start of the default sequence
+    random$reset()
+    tcheck$eq_int("reset", random$next(1000), 134)
+
+    % results are always in range, for a variety of moduli
+    random$reset()
+    bad: int := 0
+    for m: int in int$from_to(1, 200) do
+	for i: int in int$from_to(1, 50) do
+	    r: int := random$next(m)
+	    if r < 0 cor r >= m then bad := bad + 1 end
+	    end
+	end
+    tcheck$eq_int("range", bad, 0)
+    tcheck$summary("random")
+    end start_up

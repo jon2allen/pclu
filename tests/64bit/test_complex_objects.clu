@@ -1,0 +1,155 @@
+% Complex-object test: nested records/arrays/sequences/variants/strings with
+% extreme values, round-tripped through gc_dump / gc_read (the 64-bit library
+% format), plus sharing semantics.
+
+rec = record[name: string, vals: array[int], tags: sequence[string],
+	     f: real, c: char, b: bool, n: null]
+
+mk = proc (i: int) returns (rec)
+    return(rec${name: "item" || int$unparse(i),
+		vals: array[int]$[i, -i, i * 1099511627776, 4611686018427387903,
+				  -4611686018427387904],
+		tags: sequence[string]$["a", "", "xyz" || int$unparse(i)],
+		f: real$i2r(i) / 4.0,
+		c: 'q',
+		b: i // 2 = 0,
+		n: nil})
+    end mk
+
+same = proc (a, b: rec) returns (bool)
+    if a.name ~= b.name cor a.f ~= b.f cor a.c ~= b.c cor a.b ~= b.b
+       then return(false) end
+    if array[int]$size(a.vals) ~= array[int]$size(b.vals) then return(false) end
+    for i: int in array[int]$indexes(a.vals) do
+	if a.vals[i] ~= b.vals[i] then return(false) end
+	end
+    if sequence[string]$size(a.tags) ~= sequence[string]$size(b.tags)
+       then return(false) end
+    for i: int in sequence[string]$indexes(a.tags) do
+	if a.tags[i] ~= b.tags[i] then return(false) end
+	end
+    return(true)
+    end same
+
+vt = variant[i: int, s: string, a: array[int], none: null]
+
+fn = "/tmp/pclu64_complex_test.gc"
+
+start_up = proc ()
+    % 1. strings of every length (alignment/padding at word boundaries)
+    strs: array[string] := array[string]$new()
+    for n: int in int$from_to(0, 40) do
+	s: string := ""
+	for k: int in int$from_to(1, n) do
+	    s := s || string$c2s(char$i2c(65 + (k + n) // 26))
+	    end
+	array[string]$addh(strs, s)
+	end
+    name: file_name := file_name$parse(fn)
+    gname: file_name := gc_dump[array[string]](strs, name)
+    back: array[string] := gc_read[array[string]](name)
+    tcheck$eq_int("strings: count", array[string]$size(back), 41)
+    bad: int := 0
+    for i: int in array[string]$indexes(strs) do
+	if strs[i] ~= back[i] then bad := bad + 1 end
+	end
+    tcheck$eq_int("strings: all lengths 0..40 round-trip", bad, 0)
+
+    % 2. extreme ints
+    ints: array[int] := array[int]$[0, 1, -1, 2147483647, 2147483648, -2147483648,
+				     -2147483649, 4294967295, 4294967296,
+				     1099511627776, 4611686018427387903,
+				     -4611686018427387904, 9223372036854775807]
+    array[int]$addh(ints, -9223372036854775807 - 1)
+    gc_dump[array[int]](ints, name)
+    ib: array[int] := gc_read[array[int]](name)
+    tcheck$eq_int("ints: count", array[int]$size(ib), array[int]$size(ints))
+    bad := 0
+    for i: int in array[int]$indexes(ints) do
+	if ints[i] ~= ib[i] then bad := bad + 1 end
+	end
+    tcheck$eq_int("ints: extreme values round-trip", bad, 0)
+
+    % 3. nested records, arrays, sequences, reals, chars, bools
+    objs: array[rec] := array[rec]$new()
+    for i: int in int$from_to(1, 500) do array[rec]$addh(objs, mk(i)) end
+    gc_dump[array[rec]](objs, name)
+    ob: array[rec] := gc_read[array[rec]](name)
+    tcheck$eq_int("records: count", array[rec]$size(ob), 500)
+    bad := 0
+    for i: int in array[rec]$indexes(objs) do
+	if ~same(objs[i], ob[i]) then bad := bad + 1 end
+	end
+    tcheck$eq_int("records: field-by-field equal", bad, 0)
+    _gc$gc()
+    tcheck$eq_int("records: spot check big int", ob[250].vals[3], 250 * 1099511627776)
+    tcheck$eq_str("records: spot check string", ob[500].tags[3], "xyz500")
+
+    % 4. real values
+    rs: array[real] := array[real]$[0.0, 1.0, -1.0, 0.5, 3.14159274,
+				     1.0e30, -1.0e-30, 12345.125]
+    gc_dump[array[real]](rs, name)
+    rb: array[real] := gc_read[array[real]](name)
+    bad := 0
+    for i: int in array[real]$indexes(rs) do
+	if rs[i] ~= rb[i] then bad := bad + 1 end
+	end
+    tcheck$eq_int("reals: round-trip", bad, 0)
+
+    % 5. variants (tagged data) inside a structure
+    vs: array[vt] := array[vt]$[vt$make_i(-9000000000), vt$make_s("hello world"),
+				vt$make_a(array[int]$[1, 2, 3]), vt$make_none(nil),
+				vt$make_i(7)]
+    gc_dump[array[vt]](vs, name)
+    vb: array[vt] := gc_read[array[vt]](name)
+    ok: bool := true
+    tagcase vb[1] tag i (x: int): ok := (x = -9000000000) others: ok := false end
+    tcheck$ok("variant int tag", ok)
+    tagcase vb[2] tag s (x: string): ok := (x = "hello world") others: ok := false end
+    tcheck$ok("variant string tag", ok)
+    tagcase vb[3]
+       tag a (x: array[int]): ok := (array[int]$size(x) = 3 cand x[3] = 3)
+       others: ok := false
+       end
+    tcheck$ok("variant array tag", ok)
+    tagcase vb[4] tag none: ok := true others: ok := false end
+    tcheck$ok("variant null tag", ok)
+    tagcase vb[5] tag i (x: int): ok := (x = 7) others: ok := false end
+    tcheck$ok("variant int tag 2", ok)
+
+    % 6. shared structure is preserved by dump/read, and aliasing works in memory
+    shared: array[int] := array[int]$[10, 20, 30]
+    pair: array[array[int]] := array[array[int]]$[shared, shared]
+    pair[1][2] := 99
+    tcheck$eq_int("alias in memory", pair[2][2], 99)
+    gc_dump[array[array[int]]](pair, name)
+    pb: array[array[int]] := gc_read[array[array[int]]](name)
+    tcheck$eq_int("shared: value after read", pb[1][2], 99)
+    pb[1][3] := -5
+    tcheck$eq_int("shared: aliasing preserved", pb[2][3], -5)
+
+    % 7. empty and singleton containers
+    e: array[int] := array[int]$new()
+    gc_dump[array[int]](e, name)
+    eb: array[int] := gc_read[array[int]](name)
+    tcheck$eq_int("empty array", array[int]$size(eb), 0)
+    es: string := ""
+    gc_dump[string](es, name)
+    tcheck$eq_str("empty string", gc_read[string](name), "")
+
+    % 8. a large dump (many objects, ~ MBs)
+    many: array[string] := array[string]$new()
+    for i: int in int$from_to(1, 50000) do
+	array[string]$addh(many, "string number " || int$unparse(i))
+	end
+    gc_dump[array[string]](many, name)
+    mb: array[string] := gc_read[array[string]](name)
+    tcheck$eq_int("large dump: count", array[string]$size(mb), 50000)
+    bad := 0
+    for i: int in array[string]$indexes(many) do
+	if many[i] ~= mb[i] then bad := bad + 1 end
+	end
+    tcheck$eq_int("large dump: contents", bad, 0)
+
+    tcheck$summary("complex_objects")
+    end start_up
