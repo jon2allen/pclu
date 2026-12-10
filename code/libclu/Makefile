@@ -18,7 +18,7 @@ OBJS  = _all_file_names_.o _int_range.o _job_stuff.o _longsub.o _qindexc.o \
         heap.o hex.o host_address.o inet_address.o isqrt.o istream.o \
         lex_scan.o maybe.o octal.o open_append.o open_read.o open_write.o os.o \
         parse_line.o pstream.o quick_sort.o quicksort.o run_time.o scase.o \
-        split_line.o strim.o string_lindexs.o string_ops.o table.o tan.o \
+        sin.o split_line.o strim.o string_lindexs.o string_ops.o table.o tan.o \
         time.o unify_spacing.o xref.o
 
 opt: fictitious_file
