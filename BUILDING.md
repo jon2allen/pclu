@@ -8,8 +8,8 @@ the `master` branch.
 Branches: `master` is the 32-bit build; `64_bit_branch` (this one) is 64-bit and
 the only one that builds on macOS. Build them in separate clones.
 
-Tested: Linux aarch64 and macOS arm64 (Apple Silicon). Linux x86-64, FreeBSD
-and Intel macOS should work but have not been verified on this branch.
+Tested: Linux aarch64, macOS arm64 (Apple Silicon) and FreeBSD 15. Linux
+x86-64 and Intel macOS should work but have not been verified on this branch.
 
 ## Requirements
 - A C compiler (`gcc`/`cc`/clang), `make`, `ar`, `ranlib` and a POSIX shell.
@@ -67,8 +67,12 @@ Historical (earlier 32-bit / per-platform-Makefile build, kept for reference):
 `BUILD_REPORT.md`, `FREEBSD_FIXES.md`, `CROSS_PLATFORM_REPORT.md`,
 `mimi_pro_work_march_30_2026.md`, `bounds_fix_march_2026.md` and the other dated notes.
 
-FreeBSD on this branch is expected to work (it uses the same Makefiles and the
-FreeBSD code paths) but has not been re-verified; use `gmake`.
+FreeBSD 15 is verified on this branch (use `gmake`). It needed one patch to the
+bundled collector: `code/gc-8.2.12/include/private/gcconfig.h` now guards its use
+of `__FreeBSD__` and `__FreeBSD_kernel__` with `defined(...)`, because FreeBSD 15's
+compiler rejects the unguarded `>= 4` comparison. If you replace
+`code/gc-8.2.12` with a fresh upstream copy (or `gc-8.2.12.tar.gz`), reapply that
+two-line change (see commit f530d3d).
 
 See also: `64BIT_PORT.md`, `64BIT_HEADER_AND_GC_FIX.md`, `FREEBSD_FIXES.md`,
 `CROSS_PLATFORM_REPORT.md`, `tests/64bit/`.
