@@ -19,6 +19,25 @@ See CROSS_PLATORM_REPORT.md for having freebsd and linux in same branch
 
 -- note must use gmake
 -- note only 32bit support
+*** 64-bit builds (Linux, FreeBSD, macOS) are on a separate branch ***
+
+This branch (master) is the 32-bit version.  A 64-bit (LP64) PCLU, which also
+builds on macOS (Apple Silicon and Intel), is on the branch "64_bit_branch".
+To build the 64-bit version, in a SEPARATE clone (do not reuse a tree that has
+been built here, because object files are built inside the source tree):
+
+   1. git clone <this repository> pclu64 && cd pclu64
+   2. git checkout 64_bit_branch
+   3. export CLUHOME=$PWD
+      make all             (use gmake on FreeBSD)
+   4. Optional: TEST_VARIANTS=normal tests/64bit/run_tests.sh
+
+Step 3 builds the garbage collector (Boehm GC 8.2.12), the runtime, the
+compiler (exe/pclu), the linker script (exe/plink) and cludent.  The full
+instructions, supported platforms and troubleshooting are in BUILDING.md on
+that branch.  The 64-bit branch does not build 32-bit code.  macOS has no
+32-bit target, so macOS users must use the 64-bit branch.
+
 End fork note:
 
 0 Quick Start
