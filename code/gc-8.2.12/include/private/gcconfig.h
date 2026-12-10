@@ -2784,8 +2784,8 @@ EXTERN_C_BEGIN
 # define SUNOS5SIGS
 #endif
 
-#if defined(FREEBSD) && (defined(__DragonFly__) || __FreeBSD__ >= 4 \
-                         || __FreeBSD_kernel__ >= 4 || defined(__GLIBC__))
+#if defined(FREEBSD) && (defined(__DragonFly__) || (defined(__FreeBSD__) && (__FreeBSD__ + 0) >= 4) \
+                         || (defined(__FreeBSD_kernel__) && (__FreeBSD_kernel__ + 0) >= 4) || defined(__GLIBC__))
 # define SUNOS5SIGS
 #endif
 
