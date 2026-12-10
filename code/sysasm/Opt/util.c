@@ -89,7 +89,12 @@ void clu_alloc_atomic(size_t lb, char **ans)
 }
 extern errcode clu_err_string_init();
 extern errcode clu_int_init();
+#ifndef __APPLE__
 char **environ;
+#else
+#include <crt_externs.h>
+#define environ (*_NSGetEnviron())
+#endif
 errlist elist;
 
 CLUREF CUR_PROC_VAR;

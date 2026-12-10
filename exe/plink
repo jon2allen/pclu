@@ -27,8 +27,11 @@ do
     esac
     if [ $# -ge 1 ]; then shift; fi
 done
+# GNU ld needs --allow-multiple-definition; Apple's ld does not have it.
+xflags="-Wl,--allow-multiple-definition"
+if [ "`uname -s`" = Darwin ]; then xflags=; fi
 if [ -n "$verbose" ]; then
-    echo gcc  -fcommon $syms -o $output $files -L$CLUHOME/code $lflag -lm  -lgc -lpthread -Wl,--allow-multiple-definition
+    echo gcc  -fcommon $syms -o $output $files -L$CLUHOME/code $lflag -lm  -lgc -lpthread $xflags
 fi
-gcc  -fcommon $syms -o $output $files -L$CLUHOME/code $lflag -lm -lgc -lpthread -Wl,--allow-multiple-definition
+gcc  -fcommon $syms -o $output $files -L$CLUHOME/code $lflag -lm -lgc -lpthread $xflags
 
