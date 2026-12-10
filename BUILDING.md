@@ -8,8 +8,8 @@ the `master` branch.
 Branches: `master` is the 32-bit build; `64_bit_branch` (this one) is 64-bit and
 the only one that builds on macOS. Build them in separate clones.
 
-Tested: Linux aarch64, macOS arm64 (Apple Silicon) and FreeBSD 15. Linux
-x86-64 and Intel macOS should work but have not been verified on this branch.
+Tested: Linux aarch64, macOS arm64 (Apple Silicon) and FreeBSD 15 amd64 (x86-64).
+Linux x86-64 and Intel macOS should work but have not been verified on this branch.
 
 ## Requirements
 - A C compiler (`gcc`/`cc`/clang), `make`, `ar`, `ranlib` and a POSIX shell.
@@ -67,7 +67,7 @@ Historical (earlier 32-bit / per-platform-Makefile build, kept for reference):
 `BUILD_REPORT.md`, `FREEBSD_FIXES.md`, `CROSS_PLATFORM_REPORT.md`,
 `mimi_pro_work_march_30_2026.md`, `bounds_fix_march_2026.md` and the other dated notes.
 
-FreeBSD 15 is verified on this branch (use `gmake`). It needed one patch to the
+FreeBSD 15 on amd64 (x86-64) is verified on this branch (use `gmake`). It needed one patch to the
 bundled collector: `code/gc-8.2.12/include/private/gcconfig.h` now guards its use
 of `__FreeBSD__` and `__FreeBSD_kernel__` with `defined(...)`, because FreeBSD 15's
 compiler rejects the unguarded `>= 4` comparison. If you replace

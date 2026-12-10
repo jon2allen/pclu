@@ -3,7 +3,7 @@
 This document tracks the progress of porting PCLU from it's legacy 32-bit (ILP32) origins to a modern 64-bit (LP64) architecture.
 
 ## 1. Current Progress Summary
-- **Target Architecture**: LP64 (tested: aarch64 Linux, arm64 macOS; x86-64 not yet verified on this branch)
+- **Target Architecture**: LP64 (tested: aarch64 Linux, arm64 macOS, amd64 FreeBSD 15; x86-64 Linux and Intel macOS not yet verified)
 - **Status**: Operational (Beta)
 - **Main Compiler**: `pclu` successfully built as native 64-bit and verified to emit 64-bit capable C code and binary library formats.
 - **Linker**: `plink` updated to link 64-bit objects natively.
@@ -49,7 +49,7 @@ This document tracks the progress of porting PCLU from it's legacy 32-bit (ILP32
 
 ## 5. Known Issues / Remaining Work
 - Resolved: `random.c` keeps the original 32-bit generator semantics; `_wordvec` byte/bit operations are covered by `tests/64bit/test_wordvec_bytes.clu` (see `64BIT_HEADER_AND_GC_FIX.md`).
-- Open: verification on x86-64 (Linux and Intel macOS); a 32-bit build from this branch is not supported (32-bit lives on `master`).
+- Open: verification on x86-64 Linux and Intel macOS (x86-64 is verified on FreeBSD 15); a 32-bit build from this branch is not supported (32-bit lives on `master`).
 
 ---
 *Created: March 10, 2026*

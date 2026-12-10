@@ -70,5 +70,5 @@ recycled blocks gave nondeterministic garbage. `clu_alloc_atomic` now `memset`s.
   `TEST_VARIANTS` selects variants. All pass on aarch64 Linux.
 
 ## Still open (see 64BIT_PORT.md, BUILDING.md)
-x86-64 verification (Linux and Intel macOS). macOS arm64 builds and passes the
-64-bit tests; see BUILDING.md.
+x86-64 verification on Linux and Intel macOS. macOS arm64 builds and passes the
+64-bit tests, and FreeBSD 15 amd64 has been tested; see BUILDING.md.
