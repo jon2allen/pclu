@@ -1,5 +1,8 @@
 # Compilation and 32-bit Linker Fix Report
 
+> **Historical note:** written for the earlier 32-bit / per-platform-Makefile build. The current build is described in `BUILDING.md` (64-bit branch); `master` is the 32-bit line.
+
+
 This document summarizes the changes made to the `pclu` project to resolve linker errors, modernize C keyword usage, and ensure compatibility with modern 64-bit Linux and FreeBSD 15 environments via a 32-bit build path.
 
 ---

@@ -14,11 +14,11 @@ This document tracks the progress of porting PCLU from it's legacy 32-bit (ILP32
 - Removed `-m32` flags and 32-bit library dependencies.
 - Updated `plink` to use native `gcc` 64-bit linkage.
 - `pclu` and `plink` now consistently produce 64-bit ELF executables.
-- Switched to `gmake` for better cross-platform compatibility (FreeBSD/Linux).
+- One `Makefile` per directory for Linux, FreeBSD and macOS (no per-platform Makefiles or symlinks); see `BUILDING.md`. FreeBSD needs `gmake`; Linux and macOS use `make`.
 
-### Garbage Collector (`code/gc-7.2`)
-- Re-configured for native 64-bit.
-- Linked `code/libgc.a` to the 64-bit `.libs` build artifact.
+### Garbage Collector (`code/gc-8.2.12`)
+- Boehm GC 8.2.12 is the default (`code/gc` -> `gc-8.2.12`); 7.2 has no arm64/aarch64 port.
+- `make gc` configures it for the current machine and links `code/libgc.a` via `switch_gc.sh`.
 
 ### Core Headers (`code/include/pclu_sys.h`)
 - Updated `intOPmaxint`, `intOPleastint`, and `UNINIT` to 64-bit values.
@@ -44,12 +44,12 @@ This document tracks the progress of porting PCLU from it's legacy 32-bit (ILP32
 - [x] **Large Constants**: Verified `10000000000` (10 billion) works without truncation in `test_const.clu`.
 - [x] **Library Merge/Dump**: `misc.lib` and `lowlev.lib` merging works without "bad file format" error.
 - [x] **64-bit Dumper**: Compiler now correctly emits 64-bit aligned binary libraries (`.lib`).
-- [ ] **Complex Objects**: Testing CLU arrays and records with 64-bit pointers.
-- [ ] **GC Stability**: Need to run full stress test of the garbage collector in 64-bit.
+- [x] **Complex Objects**: `tests/64bit/test_complex_objects.clu` (gc_dump/gc_read round trips).
+- [x] **GC Stability**: `tests/64bit/test_gc_stress.clu`, run with the collector normal, aggressive and off.
 
 ## 5. Known Issues / Remaining Work
-- **Hardcoded Masks**: Some modules (e.g., `random.c`) still use `0x7FFFFFFF` masks which may need expansion or adjustment to match 64-bit integer semantics.
-- **Bit Manipulation**: `_wordvec` has bit-field logic (`get_byte`/`set_byte`) assumes 32-bit boundaries.
+- Resolved: `random.c` keeps the original 32-bit generator semantics; `_wordvec` byte/bit operations are covered by `tests/64bit/test_wordvec_bytes.clu` (see `64BIT_HEADER_AND_GC_FIX.md`).
+- Open: verification on x86-64 (Linux and Intel macOS); a 32-bit build from this branch is not supported (32-bit lives on `master`).
 
 ---
 *Created: March 10, 2026*
@@ -66,7 +66,7 @@ The runtime channel implementation (`_chan.c`) was found to have multiple hardco
 - `_chanOPputw` was passing a "word count" to the `write` syscall instead of a "byte count" ($words \times 8$), resulting in truncated output files (1/8th of intended size).
 
 **Fixed:**
-- Replaced hardcoded `1` and word-based counts in `_chan.c` with `sizeof(CLUREF)` (8 bytes).
+- (Superseded: the final fix restored the original `_chan.c` semantics, where `putw`/`putb` take byte counts, and corrected the callers in `gcd_tab`/`gc_read` instead. See `64BIT_HEADER_AND_GC_FIX.md`.)
 - Rebuilt `libpclu_opt.a`, relinked `pclu`, and regenerated all `.lib` files.
 - Verified that `cludent` now compiles and runs correctly.
 

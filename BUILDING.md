@@ -5,6 +5,9 @@ Linux, FreeBSD and macOS. Word size follows the C compiler's `long`, so a
 64-bit build is what you get on any current system. The 32-bit build lives on
 the `master` branch.
 
+Branches: `master` is the 32-bit build; `64_bit_branch` (this one) is 64-bit and
+the only one that builds on macOS. Build them in separate clones.
+
 Tested: Linux aarch64 and macOS arm64 (Apple Silicon). Linux x86-64, FreeBSD
 and Intel macOS should work but have not been verified on this branch.
 
@@ -57,6 +60,15 @@ rebuilt every time, so a compile error can no longer produce a stale archive.
   step*: a runtime source file failed to compile. Run
   `make libpclu 2>&1 | grep error:` to find it.
 - Unset `CLUHOME` gives odd path errors; always export it first.
+
+## Which documents are current
+Current: this file, `64BIT_PORT.md`, `64BIT_HEADER_AND_GC_FIX.md`, `tests/64bit/`.
+Historical (earlier 32-bit / per-platform-Makefile build, kept for reference):
+`BUILD_REPORT.md`, `FREEBSD_FIXES.md`, `CROSS_PLATFORM_REPORT.md`,
+`mimi_pro_work_march_30_2026.md`, `bounds_fix_march_2026.md` and the other dated notes.
+
+FreeBSD on this branch is expected to work (it uses the same Makefiles and the
+FreeBSD code paths) but has not been re-verified; use `gmake`.
 
 See also: `64BIT_PORT.md`, `64BIT_HEADER_AND_GC_FIX.md`, `FREEBSD_FIXES.md`,
 `CROSS_PLATFORM_REPORT.md`, `tests/64bit/`.

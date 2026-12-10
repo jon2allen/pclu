@@ -1,5 +1,8 @@
 # Build Review - March 30, 2026
 
+> **Historical note:** written for the earlier 32-bit / per-platform-Makefile build. The current build is described in `BUILDING.md` (64-bit branch); `master` is the 32-bit line.
+
+
 ## Overview
 
 Reviewed the PCLU build system (gmake) and 64-bit porting status. Performed a full clean rebuild from source.

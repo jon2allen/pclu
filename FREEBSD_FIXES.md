@@ -1,5 +1,8 @@
 # FreeBSD Compilation Fixes Report
 
+> **Historical note:** written for the earlier 32-bit / per-platform-Makefile build. The current build is described in `BUILDING.md` (64-bit branch); `master` is the 32-bit line.
+
+
 This report documents the specific changes made to allow Portable CLU (PCLU) to compile and run on **FreeBSD 15 (32-bit)**. 
 
 ## 1. Build System Setup

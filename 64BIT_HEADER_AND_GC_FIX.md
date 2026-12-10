@@ -1,8 +1,8 @@
 # 64-bit PCLU: library header, I/O and GC fixes
 
-Branch: `march11` (GC 8.2.12).  Verified on Linux aarch64 (LP64) with GC enabled.
+Branch: `64_bit_branch` (formerly `march11`; GC 8.2.12).  Verified on Linux aarch64 and macOS arm64 (LP64).
 
-Result: `gmake clu` builds the compiler, `lowlev.lib`, `useful.lib`, `misc.lib`
+Result: `make clu` (see `BUILDING.md`) builds the compiler, `lowlev.lib`, `useful.lib`, `misc.lib`
 and `cludent` from a clean tree with no errors; output is deterministic across
 runs; `hello.clu` compiles, links and runs; `cludent` indents; the 64-bit
 compiler regenerates 49-51 of its own C files byte-for-byte from `cmpclu/*.clu`
