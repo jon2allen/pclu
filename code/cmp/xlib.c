@@ -3,11 +3,11 @@
 
 #include "pclu_err.h"
 #include "pclu_sys.h"
-#include <stdio.h>
 
 
 /**** BEGIN CLUSTER xlib ****/
 
+extern errcode xlib_IB_1();
 extern errcode tableOPcreate();
 extern errcode hash();
 extern errcode stringOPequal();
@@ -38,7 +38,6 @@ extern errcode recordOPget_3();
 extern errcode recordOPget_2();
 extern errcode tableOPmbind();
 extern errcode duOPforget_specs();
-extern errcode xlib_IB_1();
 extern struct REQS *table_of_key_reqs;
 extern struct OPS *string_ops;
 extern struct REQS *table_of_val_reqs;
@@ -1150,7 +1149,6 @@ CLUREF fn;
             err = tableOPlookup(xlibOPtab, T_4_1, &T_4_2);
             if (err != ERR_ok) goto ex_2;
             err = duOPforget_specs(T_4_2);
-            fprintf(stderr, "DEBUG unmerge: after forget_specs, err=%d\n", err);
             if (err != ERR_ok) goto ex_2;
             }
                 goto end_2;

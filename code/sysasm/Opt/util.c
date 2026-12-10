@@ -82,6 +82,10 @@ void clu_alloc_atomic(size_t lb, char **ans)
         fprintf(stderr, "clu_alloc_atomic: heap exhausted\n");
         exit(-1);
     }
+    /* GC_MALLOC_ATOMIC does not clear memory (GC_MALLOC does).  The CLU   */
+    /* runtime relies on zeroed storage (e.g. string NUL terminators), as  */
+    /* the old clu_alloc_atomic patched into the collector did via bzero.  */
+    memset(*ans, 0, lb);
 }
 extern errcode clu_err_string_init();
 extern errcode clu_int_init();

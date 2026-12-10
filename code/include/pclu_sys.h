@@ -373,6 +373,13 @@ extern void   pclu_unhandled();
 typedef CLUREF errlist[MAX_SIG_VALS];
 extern errlist elist;
 
+/* Diagnostics: silent unless built with -DPCLU_DEBUG */
+#ifdef PCLU_DEBUG
+#define PCLU_DBG(...) fprintf(stderr, __VA_ARGS__)
+#else
+#define PCLU_DBG(...) ((void)0)
+#endif
+
 /*	Storage allocation macros	*/
 
 /*	usage: Alloc(size_in_words, result_name) */
