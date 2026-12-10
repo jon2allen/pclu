@@ -1,0 +1,25 @@
+% Test bigint, isqrt, hex, and octal.
+
+start_up = proc ()
+    % 1. bigint
+    b1: bigint := bigint$parse("12345678901234567890")
+    b2: bigint := bigint$parse("87654321098765432110")
+    bsum: bigint := b1 + b2
+    tcheck$eq_str("bigint_add", bigint$unparse(bsum), "    100000000000000000000")
+    tcheck$ok("bigint_lt", b1 < b2)
+
+    % 2. isqrt
+    tcheck$eq_int("isqrt_0", isqrt(0), 0)
+    tcheck$eq_int("isqrt_144", isqrt(144), 12)
+    tcheck$eq_int("isqrt_1000000", isqrt(1000000), 1000)
+
+    % 3. hex (i_hparse), octal (i_oparse), date_parse (dparse.clu)
+    tcheck$eq_int("i_hparse_ff", i_hparse("ff"), 255)
+    tcheck$eq_int("i_hparse_100", i_hparse("100"), 256)
+    tcheck$eq_int("i_oparse_100", i_oparse("100"), 64)
+    d: date := date_parse("10 Dec 2026")
+    tcheck$eq_int("date_parse_day", date$get_day(d), 10)
+    tcheck$eq_int("date_parse_year", date$get_year(d), 2026)
+
+    tcheck$summary("ext_math")
+end start_up

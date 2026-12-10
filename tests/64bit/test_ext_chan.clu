@@ -1,0 +1,43 @@
+% Test _chan binary I/O, random-access seek, and _bytevec operations.
+
+start_up = proc ()
+    fn: file_name := file_name$parse("test_ext_chan.bin")
+
+    % 1. _bytevec basics
+    bv: _bytevec := _bytevec$create(8)
+    tcheck$eq_int("bv_size", _bytevec$size(bv), 8)
+    _bytevec$store(bv, 1, 'P')
+    _bytevec$store(bv, 2, 'C')
+    _bytevec$store(bv, 3, 'L')
+    _bytevec$store(bv, 4, 'U')
+    _bytevec$store(bv, 5, '6')
+    _bytevec$store(bv, 6, '4')
+    tcheck$ok("bv_fetch", _bytevec$fetch(bv, 3) = 'L')
+    tcheck$eq_int("bv_indexc", _bytevec$indexc('L', bv, 1), 3)
+
+    % 2. _chan write + close
+    wch: _chan := _chan$open(fn, "write", 420)
+    _chan$putb(wch, bv, 1, 8, false)
+    _chan$close(wch)
+
+    % 3. _chan random seek + getb + geti
+    rch: _chan := _chan$open(fn, "modify", 420)
+    _chan$set_access(rch, 2)
+    tcheck$eq_int("chan_access", _chan$get_access(rch), 2)
+
+    rbuf: _bytevec := _bytevec$create(4)
+    n: int := _chan$getb(rch, rbuf)
+    tcheck$eq_int("chan_getb_n", n, 4)
+    tcheck$ok("chan_getb_0", _bytevec$fetch(rbuf, 1) = 'L')
+    tcheck$ok("chan_getb_1", _bytevec$fetch(rbuf, 2) = 'U')
+    tcheck$ok("chan_getb_2", _bytevec$fetch(rbuf, 3) = '6')
+    tcheck$ok("chan_getb_3", _bytevec$fetch(rbuf, 4) = '4')
+
+    _chan$set_access(rch, 0)
+    b0: int := _chan$geti(rch, false)
+    tcheck$eq_int("chan_geti", b0, char$c2i('P'))
+    _chan$close(rch)
+
+    delete_file(fn) except when not_possible(s: string): end
+    tcheck$summary("ext_chan")
+end start_up
