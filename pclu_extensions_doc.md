@@ -10,6 +10,23 @@ If you are writing **portable 1981-standard CLU**, stick to built-in types (`int
 
 ---
 
+## How to Compile & Call PCLU Extensions
+
+Most PCLU extensions live in `lowlev.lib`, `useful.lib`, and `misc.lib` (built under `$CLUHOME/lib/`). To call them from your own `.clu` file, merge those libraries when compiling with `pclu` and link with `plink`:
+
+```sh
+export CLUHOME=/path/to/pclu
+$CLUHOME/exe/pclu -opt -me $CLUHOME/lib/lowlev.lib $CLUHOME/lib/useful.lib $CLUHOME/lib/misc.lib -co myprog.clu
+$CLUHOME/exe/plink -opt -o myprog myprog.o
+./myprog
+```
+
+- **Low-level `_` clusters** (`_chan`, `_wordvec`, `_bytevec`, `_gc`, `_event`, etc.) are implemented in C under `code/sysasm/` and `code/libasm/` and linked automatically via `libpclu_opt.a`. Their CLU interfaces are declared in `lib/*.spc`.
+- **CLU library clusters** (`table`, `maybe`, `bigint`, `gc_dump`, `gc_read`, `heap`, etc.) are implemented in `lib/clu/*.clu` and compiled into `libpclu_opt.a` + `lib/*.lib`.
+- **Calling convention:** Just like standard CLU, operations are called as `cluster$op(args...)` (e.g., `_chan$open(...)`, `table[string, int]$create(...)`). Errors are raised via `signal` and caught with `except when ...:` or propagated with `resignal`.
+
+---
+
 ## 1. Compiler & Type-System Extensions
 
 - **`_cvt[t1, t2](x: t1) returns (t2)`** - Unsafe type-pun/cast between two representations (used internally by clusters and `gcd_tab`).
@@ -51,16 +68,29 @@ Specified in `lib/_chan.spc`, implemented in `code/sysasm/Opt/_chan.c`. Unlike 1
 - **Sockets & Multiplexing:**
   - `bind`, `listen`, `accept`, `connect`, `shutdown`, `send`, `sendto`, `recv`, `recvfrom`, `peername`, `sockname`, `getsockopt`, `setsockopt`, `read_wait`, `write_wait`, `wait`
 
-### Example
+### Example: Binary Write + Random-Access Seek & Read
+`_chan` wraps a Unix file descriptor (`rd`, `wr` ints) plus a `typ` tag (file, tty, socket, pipe). `putb`/`getb` pass the `_bytevec` buffer directly to `write(2)`/`read(2)` without text buffering, and `set_access` (`ch.access := pos`) calls `lseek(2)`.
+
 ```clu
-write_bin = proc (fn: file_name, data: _bytevec) signals (not_possible(string))
-    ch: _chan := _chan$open(fn, "write", 8#644)
-        resignal not_possible
-    _chan$putb(ch, data, 1, _bytevec$size(data), false)
-        resignal not_possible
-    _chan$close(ch)
-        except when permanent, not_possible(why: string): end
-end write_bin
+bin_roundtrip = proc (fn: file_name) signals (not_possible(string))
+    % Write 8 bytes
+    out: _bytevec := _bytevec$create(8)
+    _bytevec$store(out, 1, 'P')
+    _bytevec$store(out, 2, 'C')
+    _bytevec$store(out, 3, 'L')
+    _bytevec$store(out, 4, 'U')
+    wch: _chan := _chan$open(fn, "write", 8#644) resignal not_possible
+    _chan$putb(wch, out, 1, 8, false) resignal not_possible
+    _chan$close(wch) except when permanent, not_possible(s: string): end
+
+    % Open for random read/write, seek to byte 2 (0-based), read 2 bytes
+    rch: _chan := _chan$open(fn, "random", 8#644) resignal not_possible
+    _chan$set_access(rch, 2) resignal not_possible
+    buf: _bytevec := _bytevec$create(2)
+    n: int := _chan$getb(rch, buf)
+        except when end_of_file: n := 0 end
+    _chan$close(rch) except when permanent, not_possible(s: string): end
+end bin_roundtrip
 ```
 
 ---
@@ -80,9 +110,14 @@ Word-aligned buffer (4 bytes/word on 32-bit, 8 bytes/word on LP64).
 - `word_size()`, `byte_size()`, `bytes_per_word()`, `size(wv)`, `copy(wv)`
 
 ```clu
+% Pack two 16-bit values into word 1, extract an 8-bit field, and copy to a _bytevec
 wv: _wordvec := _wordvec$create(4)
-_wordvec$store(wv, 1, 42)
-_wordvec$set_byte(wv, 16#ff, 2, 8, 8)
+_wordvec$store(wv, 1, 16#12345678)
+b: int := _wordvec$get_byte(wv, 1, 16, 8)   % bits ending at MSB-16 -> 0x34
+_wordvec$set_byte(wv, 16#ff, 2, 8, 8)       % set top 8 bits of word 2
+
+bv: _bytevec := _bytevec$create(8)
+_wordvec$move_w2b(wv, 1, bv, 1, _wordvec$bytes_per_word())
 ```
 
 ### `_bytevec` (`lib/_bytevec.spc`)
@@ -113,10 +148,20 @@ Specified in `lib/gcd_tab.spc` and `lib/clu/gc_{dump,read,copy}.clu`. Serializes
 - **`gc_copy[t](x: t) returns (t)`** - deep-copies an object graph in memory.
 - **`gcd_tab`** - low-level table/buffer cluster (`grind`, `grindc`, `grindp`, `mgrind`) used by `pclu` to write `.lib` files.
 
+**How it works:** `gc_dump` creates a `gcd_tab` hash table mapping each visited object's address to a sequential ID, writes a 2-word `DWC1` header, and recursively invokes `_gcd` on each reachable value. `gc_read` reads the header, allocates each object into a table by ID, and resolves forward/cyclic references before returning the root object.
+
 ```clu
-save_and_load = proc (t: table[string, int], fn: file_name)
-    gc_dump[table[string, int]](t, fn)
+save_and_load = proc (fn: file_name) signals (not_possible(string), wrong_type)
+    % Build a table[string, int] and dump it
+    t: table[string, int] := table[string, int]$create(31, hash, string$equal)
+    table[string, int]$bind(t, "alpha", 1)
+    table[string, int]$bind(t, "beta", 2)
+    gc_dump[table[string, int]](t, fn) resignal not_possible
+
+    % Restore it (type parameter must match what was dumped)
     t2: table[string, int] := gc_read[table[string, int]](fn)
+        resignal not_possible, wrong_type
+    v: int := table[string, int]$lookup(t2, "beta")  % returns 2
 end save_and_load
 ```
 
