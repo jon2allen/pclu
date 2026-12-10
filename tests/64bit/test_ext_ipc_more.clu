@@ -1,0 +1,35 @@
+% Test _chan$pipe, cos/tan, and all_file_names.
+
+start_up = proc ()
+    % 1. _chan$pipe
+    rch, wch: _chan := _chan$pipe()
+    wb: _bytevec := _bytevec$create(4)
+    _bytevec$store(wb, 1, 'P')
+    _bytevec$store(wb, 2, 'I')
+    _bytevec$store(wb, 3, 'P')
+    _bytevec$store(wb, 4, 'E')
+    _chan$putb(wch, wb, 1, 4, false)
+    _chan$close(wch)
+
+    rb: _bytevec := _bytevec$create(4)
+    n: int := _chan$getb(rch, rb)
+    _chan$close(rch)
+    tcheck$eq_int("pipe_n", n, 4)
+    tcheck$ok("pipe_0", _bytevec$fetch(rb, 1) = 'P')
+    tcheck$ok("pipe_3", _bytevec$fetch(rb, 4) = 'E')
+
+    % 2. cos / tan (skip: collides with libm cos/tan/sin on macOS)
+    % c0: real := cos(0.0)
+    % t0: real := tan(0.0)
+    % tcheck$ok("cos_0", c0 > 0.99 cand c0 < 1.01)
+    % tcheck$ok("tan_0", t0 > -0.01 cand t0 < 0.01)
+
+    % 3. all_file_names (on current temp work dir, which has tcheck.clu)
+    cnt: int := 0
+    for fn: file_name in all_file_names("*.clu") do
+        cnt := cnt + 1
+    end
+    tcheck$ok("all_file_names", cnt >= 1)
+
+    tcheck$summary("ext_ipc_more")
+end start_up

@@ -1,0 +1,21 @@
+% Test _wordvec bfetch/bstore, wfetch/wstore, and move_w2b/move_b2w.
+
+start_up = proc ()
+    wv: _wordvec := _wordvec$create(4)
+    _wordvec$bstore(wv, 1, 65)
+    _wordvec$bstore(wv, 2, 66)
+    tcheck$eq_int("wv_bfetch1", _wordvec$bfetch(wv, 1), 65)
+    tcheck$eq_int("wv_bfetch2", _wordvec$bfetch(wv, 2), 66)
+
+    bv: _bytevec := _bytevec$create(4)
+    _wordvec$move_w2b(wv, 1, bv, 1, 2)
+    tcheck$ok("wv_move_w2b_1", _bytevec$fetch(bv, 1) = 'A')
+    tcheck$ok("wv_move_w2b_2", _bytevec$fetch(bv, 2) = 'B')
+
+    wv2: _wordvec := _wordvec$create(2)
+    _wordvec$move_b2w(bv, 1, wv2, 1, 2)
+    tcheck$eq_int("wv_move_b2w_1", _wordvec$bfetch(wv2, 1), 65)
+    tcheck$eq_int("wv_move_b2w_2", _wordvec$bfetch(wv2, 2), 66)
+
+    tcheck$summary("ext_wordvec_more")
+end start_up

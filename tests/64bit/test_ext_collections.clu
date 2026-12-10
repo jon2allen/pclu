@@ -1,0 +1,34 @@
+% Test table, maybe, and quicksort from the extended library.
+
+start_up = proc ()
+    % 1. table[string, int]
+    t: table[string, int] := table[string, int]$create(31, hash, string$equal)
+    tcheck$ok("tab_empty", table[string, int]$empty(t))
+    table[string, int]$bind(t, "one", 1)
+    table[string, int]$bind(t, "two", 2)
+    table[string, int]$bind(t, "three", 3)
+    tcheck$eq_int("tab_count", table[string, int]$count(t), 3)
+    tcheck$eq_int("tab_lookup", table[string, int]$lookup(t, "two"), 2)
+    table[string, int]$alter(t, "two", 22)
+    tcheck$eq_int("tab_alter", table[string, int]$lookup(t, "two"), 22)
+    tcheck$ok("tab_exists", table[string, int]$exists(t, "one"))
+    table[string, int]$remove(t, "one")
+    tcheck$ok("tab_removed", ~table[string, int]$exists(t, "one"))
+    tcheck$eq_int("tab_count2", table[string, int]$count(t), 2)
+
+    % 2. maybe[int]
+    m0: maybe[int] := maybe[int]$none()
+    m1: maybe[int] := maybe[int]$make(99)
+    tcheck$ok("maybe_none", ~maybe[int]$exists(m0))
+    tcheck$ok("maybe_yes", maybe[int]$exists(m1))
+    tcheck$eq_int("maybe_val", maybe[int]$value(m1), 99)
+
+    % 3. quicksort[int]
+    a: array[int] := array[int]$[5, 1, 4, 2, 3]
+    quicksort[int](a, 1, 5, int$lt)
+    tcheck$eq_int("qs_1", a[1], 1)
+    tcheck$eq_int("qs_3", a[3], 3)
+    tcheck$eq_int("qs_5", a[5], 5)
+
+    tcheck$summary("ext_collections")
+end start_up

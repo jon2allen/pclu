@@ -1,0 +1,26 @@
+% Test _gc, _event, gc_copy, and run_time.
+
+start_up = proc ()
+    % 1. _event defer/undefer
+    _event$defer()
+    _event$undefer()
+    tcheck$ok("event_ok", true)
+
+    % 2. _gc count & force gc
+    c0: int := _gc$count()
+    _gc$gc()
+    c1: int := _gc$count()
+    tcheck$ok("gc_count_inc", c1 >= c0)
+
+    % 3. gc_copy
+    orig: array[int] := array[int]$[10, 20, 30]
+    dup: array[int] := gc_copy[array[int]](orig)
+    orig[2] := 999
+    tcheck$eq_int("gc_copy_isolated", dup[2], 20)
+
+    % 4. run_time
+    rt: time := run_time()
+    tcheck$ok("run_time_nonneg", time$get_seconds(rt) >= 0)
+
+    tcheck$summary("ext_gc_sys")
+end start_up
