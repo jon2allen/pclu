@@ -48,6 +48,16 @@ tests/64bit/run_tests.sh                           # normal, GC-heavy, GC off
 `exe/pclu`, `exe/plink` and `exe/cludent` are the results. `make install` copies
 them (see `INSTALL_DIR` in `Makefile`).
 
+## Self-hosting (recompiling the compiler)
+To regenerate `code/cmp/*.c` from `cmpclu/*.clu` using `exe/pclu` and rebuild
+the compiler from the newly generated C:
+```
+make -C cmpclu lib          # build cmpclu/cmp.lib (needed on a fresh tree)
+make newcompiler            # cmpclu/*.clu -> code/cmp/*.c
+rm -f code/cmp/*.o          # force recompiling the newly generated .c files
+make compiler               # build stage-2 exe/pclu
+```
+
 ## How the platform is handled
 - There is **one `Makefile` per directory** for all platforms; the only
   platform-specific flag (GNU `--allow-multiple-definition`, absent on macOS)
