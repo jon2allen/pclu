@@ -31,22 +31,22 @@ RM = /bin/rm -f
 FLUFF = *~ *.old *.bak .*~ .*.old .*.bak
 
 opt: fictitious_file
-	cd Opt; make CFLAGS="${CFLAGS} ${OPT_FLAGS}" OBJS="${OBJS}"
+	cd Opt; $(MAKE) CFLAGS="${CFLAGS} ${OPT_FLAGS}" OBJS="${OBJS}"
 
 debugger: fictitious_file
 	cd Debugger; ${RM} *.c; ${LN} ../Opt/*.c .
-	cd Debugger; make CFLAGS="${CFLAGS} ${DEBUGGER_FLAGS}" OBJS="${OBJS}"
+	cd Debugger; $(MAKE) CFLAGS="${CFLAGS} ${DEBUGGER_FLAGS}" OBJS="${OBJS}"
 
 debug: fictitious_file
 	cd Debug; ${RM} *.c; ${LN} ../Opt/*.c .
-	cd Debug; make CFLAGS="${CFLAGS} ${DEBUG_FLAGS}" OBJS="${OBJS}"
+	cd Debug; $(MAKE) CFLAGS="${CFLAGS} ${DEBUG_FLAGS}" OBJS="${OBJS}"
 
 fictitious_file:
 
 clean:
 	${RM} ${FLUFF}
-	cd Opt; make clean
-	cd Debug; make clean
-	cd Debugger; make clean
+	cd Opt; $(MAKE) clean
+	cd Debug; $(MAKE) clean
+	cd Debugger; $(MAKE) clean
 
 veryclean: clean

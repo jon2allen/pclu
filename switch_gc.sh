@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # script to switch between GC versions
 # Usage: ./switch_gc.sh [version]

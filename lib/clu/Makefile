@@ -73,7 +73,7 @@ all:
             \#spec ${USE_SPECS} ${USELIB_SOURCES} ${USESYS_SOURCES} \
 	    \#clu gc_read, gcd_tab, gc_dump, test_gcd
 	cp gcd_tab.c gc_read.c gc_dump.c ${CLUHOME}/code/libclu/Opt
-	cd ${CLUHOME}/code; rm libpclu_opt.a;  make
+	cd ${CLUHOME}/code; rm libpclu_opt.a;  $(MAKE)
 	${CLUHOME}/exe/plink test_gcd.o -o test_gcd
 	./test_gcd
 

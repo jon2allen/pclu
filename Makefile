@@ -85,7 +85,7 @@ gc: checkplatform
 	cd code/gc; \
 	if [ ! -f config.status ]; then \
 		./configure --enable-static --disable-shared --disable-parallel-mark CFLAGS="-fcommon -w"; \
-	fi && make && make gctest && ./gctest
+	fi && $(MAKE) && $(MAKE) gctest && ./gctest
 	./switch_gc.sh `basename \`readlink code/gc\` | sed s/^gc-//`
 
 clu: checkplatform libpclu compiler clulibs cludent # PCLU debugger
@@ -104,25 +104,25 @@ configure_G4:
 
 libpclu:
 	echo Creating library of optimized CLU system code for the C linker.
-	cd code; make optlib
+	cd code; $(MAKE) optlib
 
 compiler:
 	echo Building and installing the pclu compiler
 	echo Assumes that CLUHOME is set properly
-	cd code/cmp; make
+	cd code/cmp; $(MAKE)
 	${MV} code/cmp/pclu $(EXEDIR)/pclu
 
 clulibs:
 	echo Building CLU runtime libraries
-	cd lib; make
+	cd lib; $(MAKE)
 
 debugger:
 	echo Creating library of debuggable CLU system code for the C linker.
-	cd code; make debuglib
+	cd code; $(MAKE) debuglib
 
 PCLU:
 	echo 'Building and installing the PCLU driver (an alternative to pclu/plink)'
-	cd driver; make PCLU
+	cd driver; $(MAKE) PCLU
 	${MV} driver/PCLU $(EXEDIR)/PCLU
 
 install:
@@ -136,29 +136,29 @@ install-tar-gz:
 	tar cfv - ${INSTALL_FILES} | gzip -c > ${INSTALL_TARGZ_FILE}
 
 example: fictitious_file
-	cd example; make
-	cd example/debug; make
-	cd example/profile; make
+	cd example; $(MAKE)
+	cd example/debug; $(MAKE)
+	cd example/profile; $(MAKE)
 
 cludent: fictitious_file
-	cd cludent; make
+	cd cludent; $(MAKE)
 	${MV} cludent/cludent $(EXEDIR)/cludent
 
 newcompiler:
-	cd cmpclu; make
-	make compiler
+	cd cmpclu; $(MAKE)
+	$(MAKE) compiler
 
 cdebugger:
-	cd code; make cdebuglib
+	cd code; $(MAKE) cdebuglib
 
 fictitious_file:
 
 clean:
-	for i in ${CLEANDIRS}; do (cd $$i; make clean); done
+	for i in ${CLEANDIRS}; do (cd $$i; $(MAKE) clean); done
 	${RM} ${FLUFF}
 	cd ${EXEDIR}; ${RM} ${FLUFF}
 
 veryclean:
 	${RM} ${FLUFF}
-	for i in ${CLEANDIRS}; do (cd $$i; make veryclean); done
+	for i in ${CLEANDIRS}; do (cd $$i; $(MAKE) veryclean); done
 	cd ${EXEDIR}; ${RM} pclu cludent liblst PCLU ${FLUFF}
