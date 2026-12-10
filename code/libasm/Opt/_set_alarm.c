@@ -43,7 +43,7 @@ int which;
 
 	if (secs.num > 0) {
 		vec.sa_handler = (void (*)(int)) clu_alarm;
-#if (defined(LINUX) || defined(FREEBSD)) && !defined(OLD_LINUX)
+#if (defined(LINUX) || defined(FREEBSD)) && !defined(OLD_LINUX) && !defined(__APPLE__)
 		#ifdef FREEBSD
 vec.sa_mask.__bits[0]
 #else

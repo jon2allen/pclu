@@ -38,7 +38,7 @@ int err;
 struct sigaction vec, ovec;
 
 	vec.sa_handler = (void (*)())label.ref;
-#if (defined(LINUX) || defined(FREEBSD)) && !defined(OLD_LINUX)
+#if (defined(LINUX) || defined(FREEBSD)) && !defined(OLD_LINUX) && !defined(__APPLE__)
 	#ifdef FREEBSD
 vec.sa_mask.__bits[0]
 #else
