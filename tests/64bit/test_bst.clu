@@ -1,0 +1,136 @@
+% Parameterized Binary Search Tree (1981 CLU) with pretty-print and tcheck tests.
+
+bst = cluster [k, v: type] is create, insert, lookup, elements, print_tree
+    where k has lt: proctype (k, k) returns (bool),
+                equal: proctype (k, k) returns (bool)
+
+    rep = oneof[empty: null, node: node]
+    node = record[key: k, val: v, left, right: bst[k, v]]
+
+    create = proc () returns (cvt)
+        return(rep$make_empty(nil))
+    end create
+
+    insert = proc (t: cvt, key: k, val: v) returns (cvt)
+        tagcase t
+        tag empty:
+            return(rep$make_node(node${key: key, val: val,
+                                       left: bst[k, v]$create(),
+                                       right: bst[k, v]$create()}))
+        tag node (n: node):
+            if k$equal(key, n.key) then n.val := val
+            elseif k$lt(key, n.key) then n.left := bst[k, v]$insert(n.left, key, val)
+            else n.right := bst[k, v]$insert(n.right, key, val)
+            end
+            return(t)
+        end
+    end insert
+
+    lookup = proc (t: cvt, key: k) returns (v) signals (not_found)
+        tagcase t
+        tag empty:
+            signal not_found
+        tag node (n: node):
+            if k$equal(key, n.key) then return(n.val)
+            elseif k$lt(key, n.key) then return(bst[k, v]$lookup(n.left, key)) resignal not_found
+            else return(bst[k, v]$lookup(n.right, key)) resignal not_found
+            end
+        end
+    end lookup
+
+    elements = iter (t: cvt) yields (k, v)
+        tagcase t
+        tag empty:
+        tag node (n: node):
+            for key: k, val: v in bst[k, v]$elements(n.left) do yield(key, val) end
+            yield(n.key, n.val)
+            for key: k, val: v in bst[k, v]$elements(n.right) do yield(key, val) end
+        end
+    end elements
+
+    print_tree = proc (t: cvt, po: stream, fmt_k: proctype (k) returns (string),
+                       fmt_v: proctype (v) returns (string))
+        tagcase t
+        tag empty:
+            stream$putl(po, "<empty>")
+        tag node (n: node):
+            stream$putl(po, fmt_k(n.key) || ":" || fmt_v(n.val))
+            print_children(n.left, n.right, po, "", fmt_k, fmt_v)
+        end
+    end print_tree
+
+    print_children = proc (left, right: bst[k, v], po: stream, prefix: string,
+                           fmt_k: proctype (k) returns (string),
+                           fmt_v: proctype (v) returns (string))
+        has_r: bool := ~is_empty(right)
+        if ~is_empty(left) then
+            if has_r then
+                print_branch(left, po, prefix, "|-- ", "|   ", fmt_k, fmt_v)
+            else
+                print_branch(left, po, prefix, "`-- ", "    ", fmt_k, fmt_v)
+            end
+        end
+        if has_r then
+            print_branch(right, po, prefix, "`-- ", "    ", fmt_k, fmt_v)
+        end
+    end print_children
+
+    print_branch = proc (t: bst[k, v], po: stream, prefix, conn, child_pad: string,
+                         fmt_k: proctype (k) returns (string),
+                         fmt_v: proctype (v) returns (string))
+        tagcase down(t)
+        tag empty:
+        tag node (n: node):
+            stream$putl(po, prefix || conn || fmt_k(n.key) || ":" || fmt_v(n.val))
+            print_children(n.left, n.right, po, prefix || child_pad, fmt_k, fmt_v)
+        end
+    end print_branch
+
+    is_empty = proc (t: bst[k, v]) returns (bool)
+        tagcase down(t)
+        tag empty: return(true)
+        tag node (n: node): return(false)
+        end
+    end is_empty
+end bst
+
+id_str = proc (s: string) returns (string)
+    return(s)
+end id_str
+
+start_up = proc ()
+    po: stream := stream$primary_output()
+    t: bst[string, int] := bst[string, int]$create()
+
+    t := bst[string, int]$insert(t, "mango", 1)
+    t := bst[string, int]$insert(t, "apple", 2)
+    t := bst[string, int]$insert(t, "pear", 3)
+    t := bst[string, int]$insert(t, "banana", 4)
+    t := bst[string, int]$insert(t, "kiwi", 5)
+    t := bst[string, int]$insert(t, "peach", 6)
+    t := bst[string, int]$insert(t, "plum", 7)
+    t := bst[string, int]$insert(t, "apple", 20)
+
+    stream$putl(po, "BST shape (right=top, left=bottom):")
+    bst[string, int]$print_tree(t, po, id_str, int$unparse)
+
+    tcheck$eq_int("lookup_mango", bst[string, int]$lookup(t, "mango"), 1)
+    tcheck$eq_int("lookup_apple_upd", bst[string, int]$lookup(t, "apple"), 20)
+    tcheck$eq_int("lookup_kiwi", bst[string, int]$lookup(t, "kiwi"), 5)
+
+    missed: bool := false
+    x: int := bst[string, int]$lookup(t, "cherry")
+        except when not_found:
+            missed := true
+            x := -1
+        end
+    tcheck$ok("lookup_missing", missed)
+
+    order: string := ""
+    for k: string, v: int in bst[string, int]$elements(t) do
+        order := order || k || ","
+    end
+    tcheck$eq_str("inorder", order, "apple,banana,kiwi,mango,peach,pear,plum,")
+
+    tcheck$summary("bst")
+end start_up
